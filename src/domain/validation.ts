@@ -29,11 +29,18 @@ export function validateDeckName(name: string, decks: readonly Deck[], editingId
   return clash ? 'duplicate' : null
 }
 
-/** "name", "name (2)", "name (3)" … — first variant not used by `taken` (normalized names). */
-export function uniqueName(name: string, taken: ReadonlySet<string>): string {
+const persianDigits = new Intl.NumberFormat('fa-IR', { useGrouping: false })
+
+/**
+ * "name", "name (۲)", "name (۳)" … — first variant not used by `taken` (normalized names).
+ * The base is shortened so the result never exceeds `maxLength`; otherwise the next load would
+ * truncate it back into a duplicate and rename it again on every load.
+ */
+export function uniqueName(name: string, taken: ReadonlySet<string>, maxLength: number = LIMITS.deckName): string {
   if (!taken.has(normalizeText(name))) return name
   for (let n = 2; ; n += 1) {
-    const candidate = `${name} (${n.toLocaleString('fa-IR')})`
+    const suffix = ` (${persianDigits.format(n)})`
+    const candidate = `${name.slice(0, Math.max(1, maxLength - suffix.length)).trimEnd()}${suffix}`
     if (!taken.has(normalizeText(candidate))) return candidate
   }
 }

@@ -52,3 +52,19 @@ describe('validation', () => {
     expect(uniqueName('Other', taken)).toBe('Other')
   })
 })
+
+describe('review regressions', () => {
+  it('text made only of ZWNJ or diacritics counts as empty', () => {
+    expect(hasText('‌‌')).toBe(false)
+    expect(validateDeckName('‌', [])).toBe('empty')
+    expect(validateText('َ', 100)).toBe('empty')
+  })
+
+  it('generated unique names never exceed the length limit', () => {
+    const long = 'x'.repeat(60)
+    const name = uniqueName(long, new Set([long]))
+    expect(name.length).toBeLessThanOrEqual(60)
+    expect(name.endsWith(' (۲)')).toBe(true)
+    expect(validateDeckName(name, [{ id: 'a', name: long, createdAt: 0 }])).toBeNull()
+  })
+})

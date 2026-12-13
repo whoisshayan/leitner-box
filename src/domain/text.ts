@@ -31,5 +31,5 @@ export function normalizeText(value: string): string {
 
 /** True when the text has something other than whitespace. */
 export function hasText(value: string): boolean {
-  return value.trim() !== ''
+  return normalizeText(value) !== ''
 }

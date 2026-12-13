@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addBasicCard, addDeck, deleteCard, deleteDeck, EMPTY_DATA, rescheduleAll, saveClozeNote, updateBasicCard } from './collection.ts'
-import type { AppData, StudySession } from './types.ts'
+import type { AppData, SessionAnswer, StudySession } from './types.ts'
 
 const T0 = Date.UTC(2026, 11, 13, 8, 0)
 
@@ -101,5 +101,30 @@ describe('rescheduleAll', () => {
     const minutes = rescheduleAll(answered, 'minute')
     expect(minutes.cards.find((card) => card.id === 'b1')?.nextReviewAt).toBe(T0 + 10 + 2 * 60_000)
     expect(minutes.cards.find((card) => card.id === 'k1')?.nextReviewAt).toBe(T0)
+  })
+})
+
+describe('review regressions', () => {
+  it('deleting one cloze card keeps the sibling card (id, box, review time) even with brackets in answers', () => {
+    let data = addDeck(EMPTY_DATA, 'p', 'Python', T0)
+    data = saveClozeNote(data, { noteId: 'n', deckId: 'p', text: 'first item: [[arr[0] ]], size: [[len(arr)]]', now: T0, newIds: ['k1', 'k2'] })
+    data = { ...data, cards: data.cards.map((card) => (card.id === 'k1' ? { ...card, box: 4, nextReviewAt: T0 + 8 } : card)) }
+    const after = deleteCard(data, 'k2', T0 + 1)
+    expect(after.cards).toEqual([expect.objectContaining({ id: 'k1', box: 4, nextReviewAt: T0 + 8, answer: 'arr[0]' })])
+    expect(after.notes[0]?.text).toBe('first item: [[arr[0] ]], size: len(arr)')
+  })
+
+  it('a session whose remaining cards are all deleted before any answer is discarded', () => {
+    const data = { ...base(), session: sessionFor('d', ['b1']) }
+    expect(deleteCard(data, 'b1', T0).session).toBeNull()
+  })
+
+  it('answered slots survive card deletion; only unanswered slots of missing cards go', () => {
+    const answered: SessionAnswer = { outcome: 'correct', answeredAt: T0, before: { box: 1, nextReviewAt: T0, lastReviewedAt: null }, after: { box: 2, nextReviewAt: T0 + 2, lastReviewedAt: T0 } }
+    const session: StudySession = { ...sessionFor('d', ['k1', 'k2']), items: [{ cardId: 'b1', answer: answered }, { cardId: 'k1', answer: null }, { cardId: 'k2', answer: null }] }
+    const after = deleteCard({ ...base(), session }, 'b1', T0)
+    expect(after.session?.items.map((item) => item.cardId)).toEqual(['b1', 'k1', 'k2'])
+    const noCloze = deleteCard(deleteCard({ ...base(), session }, 'k1', T0), 'k2', T0)
+    expect(noCloze.session?.items.map((item) => item.cardId)).toEqual(['b1'])
   })
 })

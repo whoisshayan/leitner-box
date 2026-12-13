@@ -277,3 +277,46 @@ describe('saving', () => {
     expect(writeKey(null, STORAGE_KEYS.data, data)).toBe(false)
   })
 })
+
+describe('review regressions: a repaired state loads cleanly the second time', () => {
+  function reload(store: MemoryStore) {
+    const first = loadState(store, ctx)
+    saveState(store, first.state)
+    return { first, second: loadState(store, ctx) }
+  }
+
+  it('duplicate 60-character deck names are renamed within the limit, once', () => {
+    const long = 'x'.repeat(60)
+    const { first, second } = reload(storeWith({ decks: [{ ...DECK, id: 'a', name: long }, { ...DECK, id: 'b', name: long }], cards: [] }))
+    expect(first.issues).toHaveLength(1)
+    expect(second.issues).toEqual([])
+    expect(second.state.data.decks.every((deck) => deck.name.length <= 60)).toBe(true)
+  })
+
+  it('a last-review time in the future is reported and cleared', () => {
+    const report = loadData({ decks: [DECK], cards: [{ ...CARD, lastReviewedAt: NOW + DAY }] })
+    expect(report.state.data.cards[0]?.lastReviewedAt).toBeNull()
+    expect(report.issues).toHaveLength(1)
+  })
+
+  it('history: first of duplicate ids wins, overflow is reported, equal end times keep a stable order', () => {
+    const entry = { deckId: 'd1', deckName: 'Words', mode: 'normal', startedAt: NOW - DAY, endedAt: NOW, totalCards: 1, correct: 1, wrong: 0, timedOut: 0, boxChanged: 1, endedEarly: false }
+    const many = Array.from({ length: 105 }, (_, i) => ({ ...entry, id: `h${i}`, endedAt: NOW - i }))
+    const store = new MemoryStore({
+      [STORAGE_KEYS.history]: JSON.stringify([{ ...entry, id: 'dup', deckName: 'first' }, { ...entry, id: 'dup', deckName: 'second' }, ...many]),
+    })
+    const { first, second } = reload(store)
+    expect(first.state.history.find((summary) => summary.id === 'dup')?.deckName).toBe('first')
+    expect(first.state.history).toHaveLength(100)
+    expect(first.issues).toHaveLength(2)
+    expect(second.issues).toEqual([])
+    expect(second.state.history.map((summary) => summary.id)).toEqual(first.state.history.map((summary) => summary.id))
+  })
+
+  it('an answer slot pointing at a missing card with a broken answer is reported when dropped', () => {
+    const session = { id: 's1', deckId: 'd1', mode: 'normal', startedAt: NOW - DAY, items: [{ cardId: 'gone', answer: { outcome: 'correct' } }, { cardId: 'c1', answer: null }] }
+    const report = loadData({ decks: [DECK], cards: [CARD], session })
+    expect(report.state.data.session?.items).toEqual([{ cardId: 'c1', answer: null }])
+    expect(report.issues).toHaveLength(1)
+  })
+})

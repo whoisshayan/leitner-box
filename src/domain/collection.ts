@@ -95,15 +95,29 @@ export function saveClozeNote(data: AppData, input: ClozeNoteInput): AppData {
 
   const others = data.cards.filter((card) => !(card.kind === 'cloze' && card.noteId === note.id))
   const notes = existingNote ? data.notes.map((entry) => (entry.id === note.id ? note : entry)) : [...data.notes, note]
-  return { ...data, notes, cards: [...others, ...synced] }
+  return pruneSession({ ...data, notes, cards: [...others, ...synced] })
 }
 
 export function deleteNote(data: AppData, noteId: string): AppData {
-  return {
+  return pruneSession({
     ...data,
     notes: data.notes.filter((note) => note.id !== noteId),
     cards: data.cards.filter((card) => !(card.kind === 'cloze' && card.noteId === noteId)),
-  }
+  })
+}
+
+/**
+ * After cards were removed: unanswered session slots of missing cards are dropped, and a session
+ * left without any slot is discarded — the same rule the storage loader applies, so the app
+ * behaves the same before and after a reload. Answered slots stay (they are part of the result).
+ */
+function pruneSession(data: AppData): AppData {
+  const session = data.session
+  if (!session) return data
+  const ids = new Set(data.cards.map((card) => card.id))
+  const items = session.items.filter((item) => item.answer !== null || ids.has(item.cardId))
+  if (items.length === session.items.length) return data
+  return { ...data, session: items.length === 0 ? null : { ...session, items } }
 }
 
 /**
@@ -113,11 +127,11 @@ export function deleteNote(data: AppData, noteId: string): AppData {
 export function deleteCard(data: AppData, cardId: string, now: Timestamp): AppData {
   const card = data.cards.find((entry) => entry.id === cardId)
   if (!card) return data
-  if (card.kind === 'basic') return { ...data, cards: data.cards.filter((entry) => entry.id !== cardId) }
+  if (card.kind === 'basic') return pruneSession({ ...data, cards: data.cards.filter((entry) => entry.id !== cardId) })
 
   const note = data.notes.find((entry) => entry.id === card.noteId)
   const parsed = note ? parseCloze(note.text) : null
-  if (!note || !parsed?.ok) return { ...data, cards: data.cards.filter((entry) => entry.id !== cardId) }
+  if (!note || !parsed?.ok) return pruneSession({ ...data, cards: data.cards.filter((entry) => entry.id !== cardId) })
   const text = unwrapBlank(parsed.segments, card.blankKey)
   if (text === null) return deleteNote(data, note.id)
   return saveClozeNote(data, { noteId: note.id, deckId: note.deckId, text, now, newIds: [] })

@@ -135,3 +135,23 @@ describe('unwrapBlank', () => {
     expect(unwrapBlank(parsed('capital: [[Tehran]]').segments, 'tehran')).toBeNull()
   })
 })
+
+describe('review regressions', () => {
+  it('a blank of only ZWNJ or diacritics has no identity and is rejected', () => {
+    expect(parseCloze('x [[‌]] y [[b]]')).toEqual({ ok: false, error: { code: 'empty-blank', index: 2 } })
+    expect(parseCloze('x [[َ]]').ok).toBe(false)
+  })
+
+  it('unwrapping keeps the other blanks exactly as written', () => {
+    const text = unwrapBlank(parsed('first item: [[arr[0] ]], size: [[len(arr)]]').segments, 'len(arr)')
+    expect(text).toBe('first item: [[arr[0] ]], size: len(arr)')
+    expect(parsed(text ?? '').blanks).toEqual([{ key: 'arr[0]', answer: 'arr[0]' }])
+  })
+
+  it('a freed answer that would merge with a neighbouring bracket is set off with spaces', () => {
+    const text = unwrapBlank(parsed('[[x[]][[y]]').segments, 'x[')
+    expect(parsed(text ?? '').blanks).toEqual([{ key: 'y', answer: 'y' }])
+    const tail = unwrapBlank(parsed('[[a]] [[b] ]]]').segments, 'a')
+    expect(parsed(tail ?? '').blanks.map((blank) => blank.answer)).toEqual(['b]'])
+  })
+})

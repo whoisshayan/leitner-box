@@ -1,7 +1,7 @@
 import { clozeFaces, parseCloze, syncClozeCards, type ClozeSegment } from '../domain/cloze.ts'
 import { isBoxNumber, MAX_INTERVAL_MS } from '../domain/leitner.ts'
-import { addToHistory } from '../domain/session.ts'
-import { normalizeText } from '../domain/text.ts'
+import { compareHistory, HISTORY_LIMIT } from '../domain/session.ts'
+import { hasText, normalizeText } from '../domain/text.ts'
 import { LIMITS, uniqueName } from '../domain/validation.ts'
 import type {
   AnswerOutcome,
@@ -56,7 +56,7 @@ function parseDeck(raw: unknown, index: number, ctx: ParseContext, issues: Issue
     return null
   }
   let name = typeof raw.name === 'string' ? raw.name.trim() : ''
-  if (name === '') {
+  if (!hasText(name)) {
     issues.push(`${label}: نام نداشت و «${UNNAMED_DECK}» نام گرفت.`)
     name = UNNAMED_DECK
   } else if (name.length > LIMITS.deckName) {
@@ -109,8 +109,9 @@ function parseSchedule(raw: Record<string, unknown>, label: string, ctx: ParseCo
   } else {
     nextReviewAt = raw.nextReviewAt
   }
+  // a "last review" in the future is impossible; switching units would schedule from it
   let lastReviewedAt: Timestamp | null = null
-  if (isTimestamp(raw.lastReviewedAt)) lastReviewedAt = raw.lastReviewedAt
+  if (isTimestamp(raw.lastReviewedAt) && raw.lastReviewedAt <= ctx.now) lastReviewedAt = raw.lastReviewedAt
   else if (raw.lastReviewedAt !== null) issues.push(`${label}: زمان آخرین مرور نامعتبر بود.`)
   return { box: raw.box, nextReviewAt, lastReviewedAt }
 }
@@ -305,7 +306,10 @@ function parseAnswer(raw: unknown, mode: SessionMode, card: Flashcard | undefine
   const after = parseScheduleStrict(record.after)
   const answeredAt = isTimestamp(record.answeredAt) ? record.answeredAt : null
   if (outcome && before && after && answeredAt !== null) return { outcome, answeredAt, before, after }
-  if (!fallback) return 'drop'
+  if (!fallback) {
+    issues.push('یک پاسخ ناقص در جلسه به کارتی ناموجود اشاره داشت و کنار گذاشته شد.')
+    return 'drop'
+  }
   // keep the slot answered so the card is not answered (and moved) a second time
   issues.push('یک پاسخ ثبت‌شده در جلسه ناقص بود و ترمیم شد.')
   return { outcome: outcome ?? 'wrong', answeredAt: answeredAt ?? fallback.nextReviewAt, before: before ?? fallback, after: after ?? fallback }
@@ -391,13 +395,22 @@ export function parseHistory(raw: unknown, issues: Issues): SessionSummary[] {
     issues.push('تاریخچه جلسات نامعتبر بود و خالی شد.')
     return []
   }
-  let history: SessionSummary[] = []
-  let dropped = 0
+  const seen = new Set<string>()
+  const valid: SessionSummary[] = []
+  let invalid = 0
+  let duplicates = 0
   for (const entry of raw) {
     const summary = parseSummary(entry)
-    if (summary) history = addToHistory(history, summary)
-    else dropped += 1
+    if (!summary) invalid += 1
+    else if (seen.has(summary.id)) duplicates += 1 // the first one stays
+    else {
+      seen.add(summary.id)
+      valid.push(summary)
+    }
   }
-  if (dropped > 0) issues.push(`${count(dropped)} مورد نامعتبر از تاریخچه جلسات حذف شد.`)
-  return history
+  if (invalid > 0) issues.push(`${count(invalid)} مورد نامعتبر از تاریخچه جلسات حذف شد.`)
+  if (duplicates > 0) issues.push(`${count(duplicates)} مورد تکراری از تاریخچه جلسات حذف شد.`)
+  const history = valid.sort(compareHistory)
+  if (history.length > HISTORY_LIMIT) issues.push(`تاریخچه بیش از ${count(HISTORY_LIMIT)} مورد داشت؛ قدیمی‌ترها حذف شدند.`)
+  return history.slice(0, HISTORY_LIMIT)
 }

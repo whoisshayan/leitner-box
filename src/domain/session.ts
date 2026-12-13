@@ -205,9 +205,12 @@ export function successRate(result: Pick<SessionSummary, 'correct' | 'wrong'>): 
 
 export const HISTORY_LIMIT = 100
 
+/** Newest first; equal end times ordered by id, so the order never depends on insertion order. */
+export function compareHistory(a: SessionSummary, b: SessionSummary): number {
+  return b.endedAt - a.endedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
+
 /** Insert or replace by id (finalizing twice is harmless), newest first, capped. */
 export function addToHistory(history: readonly SessionSummary[], summary: SessionSummary): SessionSummary[] {
-  return [summary, ...history.filter((entry) => entry.id !== summary.id)]
-    .sort((a, b) => b.endedAt - a.endedAt)
-    .slice(0, HISTORY_LIMIT)
+  return [summary, ...history.filter((entry) => entry.id !== summary.id)].sort(compareHistory).slice(0, HISTORY_LIMIT)
 }

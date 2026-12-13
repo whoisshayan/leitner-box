@@ -12,7 +12,8 @@ import type { ClozeCard, ClozeNote, Timestamp } from './types.ts'
  * edit it would be ambiguous which card is which.
  */
 
-export type ClozeSegment = { kind: 'text'; text: string } | { kind: 'blank'; key: string; answer: string }
+/** `raw` is the blank exactly as written, delimiters included, so a text can be rebuilt losslessly. */
+export type ClozeSegment = { kind: 'text'; text: string } | { kind: 'blank'; key: string; answer: string; raw: string }
 
 export interface ClozeBlank {
   key: string
@@ -52,14 +53,15 @@ export function parseCloze(text: string): ClozeParseResult {
       if (nestedOpen !== -1 && nestedOpen < close) return { ok: false, error: { code: 'nested', index: nestedOpen } }
 
       const answer = text.slice(i + OPEN.length, close).trim()
-      if (answer === '') return { ok: false, error: { code: 'empty-blank', index: i } }
       const key = normalizeText(answer)
+      // the key is the identity: a blank of only spaces, ZWNJ or diacritics has none
+      if (key === '') return { ok: false, error: { code: 'empty-blank', index: i } }
       if (keys.has(key)) return { ok: false, error: { code: 'duplicate-blank', answer } }
       keys.add(key)
 
       if (plain !== '') segments.push({ kind: 'text', text: plain })
       plain = ''
-      segments.push({ kind: 'blank', key, answer })
+      segments.push({ kind: 'blank', key, answer, raw: text.slice(i, close + CLOSE.length) })
       blanks.push({ key, answer })
       i = close + CLOSE.length
     } else if (text.startsWith(CLOSE, i)) {
@@ -158,14 +160,24 @@ export function syncClozeCards(
 /**
  * Text with the blank `key` turned back into plain text (deleting one cloze card).
  * Returns null when that was the last blank, i.e. the whole note should go.
+ *
+ * The other blanks are copied exactly as written. The freed answer can touch a neighbouring
+ * bracket (e.g. "[[x[]][[y]]" → "x[[[y]]"), which would change how the rest parses, so the result
+ * is re-parsed and, if any other blank changed, the answer is set off with spaces — it cannot
+ * contain "[[" or "]]" itself, so the padded version always keeps every other blank intact.
  */
 export function unwrapBlank(segments: readonly ClozeSegment[], key: string): string | null {
-  const remaining = segments.filter((segment) => segment.kind === 'blank' && segment.key !== key)
+  const remaining = segments.flatMap((segment) => (segment.kind === 'blank' && segment.key !== key ? [segment.answer] : []))
   if (remaining.length === 0) return null
-  return segments
-    .map((segment) => {
-      if (segment.kind === 'text') return segment.text
-      return segment.key === key ? segment.answer : `${OPEN}${segment.answer}${CLOSE}`
-    })
-    .join('')
+  const rebuild = (pad: string) =>
+    segments
+      .map((segment) => {
+        if (segment.kind === 'text') return segment.text
+        return segment.key === key ? `${pad}${segment.answer}${pad}` : segment.raw
+      })
+      .join('')
+  const exact = rebuild('')
+  const parsed = parseCloze(exact)
+  const intact = parsed.ok && parsed.blanks.length === remaining.length && parsed.blanks.every((blank, index) => blank.answer === remaining[index])
+  return intact ? exact : rebuild(' ')
 }

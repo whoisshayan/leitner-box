@@ -81,13 +81,19 @@ export function shuffle<T>(items: readonly T[], random: () => number): T[] {
   return result
 }
 
+/** A line break (with the spaces around it) counts as one space: the quiz input is a single line. */
+function oneLine(text: string): string {
+  return text.replace(/[ \t]*(?:\r\n|\r|\n)[ \t]*/g, ' ').trim()
+}
+
 /**
  * Spec §5.3: leading/trailing whitespace is ignored, everything else must be exactly the same
- * text (letter case included). An empty answer is always wrong.
+ * text (letter case included). An empty answer is always wrong. A multi-line answer is matched by
+ * typing its lines separated by spaces, since a line break cannot be typed in the answer field.
  */
 export function checkAnswer(expected: string, given: string): boolean {
-  const answer = given.trim()
-  return answer !== '' && answer === expected.trim()
+  const answer = oneLine(given)
+  return answer !== '' && answer === oneLine(expected)
 }
 
 /** A test over all the given cards in random order. */

@@ -197,3 +197,11 @@ describe('summarizeQuiz', () => {
     })
   })
 })
+
+describe('checkAnswer with multi-line answers', () => {
+  it('accepts the lines of a multi-line answer typed with spaces, still case-sensitive', () => {
+    expect(checkAnswer('line one\nline two', 'line one line two')).toBe(true)
+    expect(checkAnswer('a \r\n b', ' a b ')).toBe(true)
+    expect(checkAnswer('Line one\nline two', 'line one line two')).toBe(false)
+  })
+})

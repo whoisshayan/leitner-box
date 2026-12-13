@@ -55,6 +55,7 @@
   --r-pill: 999px;
 
   --shadow-paper: 0 1px 0 var(--c-ledger), 0 8px 24px -12px rgb(28 37 64 / 28%);
+  --c-backdrop: rgb(16 22 42 / 45%);
   --border: 1px solid var(--c-ledger);
 
   --content-width: 60rem;
@@ -83,6 +84,7 @@
     --c-amber: #e8b04f;
     --c-focus: #a9bcf5;
     --shadow-paper: 0 1px 0 var(--c-ledger), 0 10px 28px -14px rgb(0 0 0 / 60%);
+    --c-backdrop: rgb(0 0 0 / 60%);
     color-scheme: dark;
   }
 }

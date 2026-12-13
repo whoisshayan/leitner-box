@@ -151,3 +151,24 @@ export function removeBackup(store: KeyValueStore | null): void {
 export function isOwnKey(key: string | null): boolean {
   return key === null || DATA_KEYS.includes(key)
 }
+
+/** All our raw keys as one JSON document — offered as a download when data is broken. */
+export function rawSnapshot(store: KeyValueStore | null): string {
+  const raw: Record<string, string | null> = {}
+  for (const key of [...DATA_KEYS, STORAGE_KEYS.backup]) {
+    const value: RawRead = store ? read(store, key) : { kind: 'missing' }
+    raw[key] = value.kind === 'value' ? value.raw : null
+  }
+  return JSON.stringify(raw, null, 2)
+}
+
+/** Remove decks, cards, session, settings and history (the backup key stays). */
+export function clearStoredData(store: KeyValueStore | null): void {
+  for (const key of DATA_KEYS) {
+    try {
+      store?.removeItem(key)
+    } catch {
+      // storage blocked: nothing was stored either
+    }
+  }
+}

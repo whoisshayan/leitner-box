@@ -1,0 +1,43 @@
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+  padding: var(--s-7) var(--s-5);
+  border: 1px dashed var(--c-ledger);
+  border-radius: var(--r-paper);
+  text-align: center;
+}
+
+/* five empty compartments of growing width — the Leitner box, nothing filed yet */
+.slots {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-1);
+  height: 2.5rem;
+}
+
+.slots span {
+  width: 0.9rem;
+  border: 1.5px solid var(--c-ledger);
+  border-block-end-width: 3px;
+  border-radius: 2px 2px 0 0;
+}
+
+.slots span:nth-child(1) { height: 40%; }
+.slots span:nth-child(2) { height: 55%; width: 1.1rem; }
+.slots span:nth-child(3) { height: 70%; width: 1.3rem; }
+.slots span:nth-child(4) { height: 85%; width: 1.5rem; }
+.slots span:nth-child(5) { height: 100%; width: 1.7rem; }
+
+.title {
+  font-size: var(--fs-lg);
+}
+
+.body {
+  max-width: 34rem;
+  color: var(--c-ink-soft);
+}
+
+.action {
+  margin-block-start: var(--s-2);
+}

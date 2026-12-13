@@ -1,0 +1,33 @@
+.header {
+  display: grid;
+  gap: var(--s-2);
+  margin-block-end: var(--s-5);
+}
+
+.back {
+  font-size: var(--fs-sm);
+}
+
+.main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.text {
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.description {
+  color: var(--c-ink-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}

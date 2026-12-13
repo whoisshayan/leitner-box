@@ -1,0 +1,29 @@
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  padding: var(--s-7) var(--s-4);
+  color: var(--c-ink-soft);
+}
+
+.cards {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+
+.cards span {
+  width: 0.6rem;
+  height: 0.85rem;
+  border-radius: 1px;
+  background: var(--c-ledger);
+  animation: shuffle 900ms var(--ease) infinite;
+}
+
+.cards span:nth-child(2) { animation-delay: 150ms; }
+.cards span:nth-child(3) { animation-delay: 300ms; }
+
+@keyframes shuffle {
+  0%, 100% { transform: translateY(0); background: var(--c-ledger); }
+  50% { transform: translateY(-4px); background: var(--c-primary); }
+}

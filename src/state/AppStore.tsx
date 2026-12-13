@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { parseCloze } from '../domain/cloze.ts'
+import { touchClock } from '../hooks/useNow.ts'
 import { createId } from '../lib/id.ts'
 import { isOwnKey, loadState, STORAGE_KEYS, writeKey, type KeyValueStore, type LoadReport } from '../storage/persistence.ts'
 import { appReducer, initialAppState } from './appReducer.ts'
@@ -15,6 +16,13 @@ interface ProviderProps {
   initial: LoadReport
   store: KeyValueStore | null
   children: ReactNode
+}
+
+/** The moment the user acted: goes into the action and advances the display clock in the same render. */
+function stamp(): number {
+  const now = Date.now()
+  touchClock(now)
+  return now
 }
 
 type Slice = 'data' | 'settings' | 'history'
@@ -62,27 +70,30 @@ export function AppStoreProvider({ initial, store, children }: ProviderProps) {
     () => ({
       createDeck(name) {
         const id = createId()
-        dispatch({ type: 'deck/add', id, name, now: Date.now() })
+        dispatch({ type: 'deck/add', id, name, now: stamp() })
         return id
       },
       renameDeck: (id, name) => dispatch({ type: 'deck/rename', id, name }),
       deleteDeck: (id) => dispatch({ type: 'deck/delete', id }),
       addCard: (deckId, question, answer) =>
-        dispatch({ type: 'card/add', input: { id: createId(), deckId, question, answer, now: Date.now() } }),
+        dispatch({ type: 'card/add', input: { id: createId(), deckId, question, answer, now: stamp() } }),
       updateCard: (id, question, answer) => dispatch({ type: 'card/update', id, question, answer }),
-      deleteCard: (id) => dispatch({ type: 'card/delete', id, now: Date.now() }),
+      deleteCard: (id) => dispatch({ type: 'card/delete', id, now: stamp() }),
       saveClozeNote(deckId, text, noteId) {
         const parsed = parseCloze(text)
         const newIds = parsed.ok ? parsed.blanks.map(() => createId()) : []
-        dispatch({ type: 'cloze/save', input: { noteId: noteId ?? createId(), deckId, text, now: Date.now(), newIds } })
+        dispatch({ type: 'cloze/save', input: { noteId: noteId ?? createId(), deckId, text, now: stamp(), newIds } })
       },
       deleteClozeNote: (noteId) => dispatch({ type: 'cloze/delete', noteId }),
       startSession: (deckId, mode, replaceExisting) =>
-        dispatch({ type: 'session/start', sessionId: createId(), deckId, mode, now: Date.now(), replaceExisting }),
-      answer: (sessionId, cardId, outcome, at) => dispatch({ type: 'session/answer', sessionId, cardId, outcome, at }),
+        dispatch({ type: 'session/start', sessionId: createId(), deckId, mode, now: stamp(), replaceExisting }),
+      answer(sessionId, cardId, outcome, at) {
+        touchClock(at)
+        dispatch({ type: 'session/answer', sessionId, cardId, outcome, at })
+      },
       undo: (sessionId) => dispatch({ type: 'session/undo', sessionId }),
       redo: (sessionId) => dispatch({ type: 'session/redo', sessionId }),
-      finishSession: (sessionId) => dispatch({ type: 'session/finish', sessionId, now: Date.now() }),
+      finishSession: (sessionId) => dispatch({ type: 'session/finish', sessionId, now: stamp() }),
       setIntervalUnit: (unit) => dispatch({ type: 'settings/interval-unit', unit }),
       replaceData: (data) => dispatch({ type: 'data/replace', data }),
       resetAll: () => dispatch({ type: 'data/reset' }),

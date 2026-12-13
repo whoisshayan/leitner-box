@@ -1,0 +1,45 @@
+.strip {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1.45fr 1.75fr 2.1fr;
+  gap: var(--s-1);
+}
+
+.slot {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0;
+  min-height: 3.25rem;
+  padding: var(--s-1);
+  border: 1px solid var(--c-ledger);
+  border-block-end-width: 3px;
+  border-radius: 3px 3px var(--r-paper) var(--r-paper);
+  background: var(--c-paper-sunk);
+  color: var(--c-ink-soft);
+}
+
+.filled {
+  border-color: color-mix(in srgb, var(--c-primary) 35%, var(--c-ledger));
+  border-block-end-color: var(--c-primary);
+  background: var(--c-paper);
+  color: var(--c-ink);
+}
+
+.count {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.name {
+  font-size: var(--fs-xs);
+  color: var(--c-ink-soft);
+}
+
+.compact .slot {
+  min-height: 2rem;
+}
+
+.compact .count {
+  font-size: var(--fs-sm);
+}

@@ -38,7 +38,7 @@ export function SessionPage() {
 }
 
 function ActiveSession({ session }: { session: StudySession }) {
-  const { data } = useAppState()
+  const { data, undo: history } = useAppState()
   const actions = useAppActions()
   const confirm = useConfirm()
   const navigate = useNavigate()
@@ -53,6 +53,29 @@ function ActiveSession({ session }: { session: StudySession }) {
     actions.finishSession(session.id)
     navigate(`/study/results/${encodeURIComponent(session.id)}`, { replace: true })
   }, [actions, navigate, session.id])
+
+  // Undo/Redo: normal sessions only (the reducer refuses them in timed mode as well)
+  const undoable = session.mode === 'normal'
+  const canUndo = undoable && history.undo.length > 0
+  const canRedo = undoable && history.redo.length > 0
+  const undo = useCallback(() => actions.undo(session.id), [actions, session.id])
+  const redo = useCallback(() => actions.redo(session.id), [actions, session.id])
+
+  useEffect(() => {
+    if (!undoable) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (shouldIgnoreShortcut(event) || !event.ctrlKey) return
+      if (event.code === 'KeyZ' && !event.shiftKey) {
+        event.preventDefault()
+        undo()
+      } else if (event.code === 'KeyY' || (event.code === 'KeyZ' && event.shiftKey)) {
+        event.preventDefault()
+        redo()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [undoable, undo, redo])
 
   const endEarly = async () => {
     const confirmed = await confirm({
@@ -80,9 +103,23 @@ function ActiveSession({ session }: { session: StudySession }) {
             <button type="button" className="btn btn-primary" onClick={showResult} autoFocus>
               مشاهده نتیجه
             </button>
+            {canUndo ? (
+              <button type="button" className="btn btn-secondary" onClick={undo}>
+                بازگردانی آخرین پاسخ
+              </button>
+            ) : null}
           </div>
         </section>
       )}
+      <div className={styles.history} role="group" aria-label="بازگردانی پاسخ">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={undo} disabled={!canUndo} aria-keyshortcuts="Control+Z">
+          بازگردانی <kbd>Ctrl+Z</kbd>
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={redo} disabled={!canRedo} aria-keyshortcuts="Control+Y">
+          انجام دوباره <kbd>Ctrl+Y</kbd>
+        </button>
+        {undoable ? null : <span className={styles.historyNote}>در مرور زمان‌دار بازگردانی ممکن نیست.</span>}
+      </div>
     </div>
   )
 }

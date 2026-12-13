@@ -9,6 +9,7 @@ import { EmptyState } from '../components/EmptyState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { useToast } from '../components/toast/useToast.ts'
 import { statsByDeck, statsOf } from '../domain/cards.ts'
+import { compareNewestFirst } from '../domain/collection.ts'
 import { clozePlainText, parseCloze, type ClozeSegment } from '../domain/cloze.ts'
 import { isDue } from '../domain/leitner.ts'
 import type { ClozeNote, Flashcard } from '../domain/types.ts'
@@ -56,7 +57,7 @@ function DeckView({ deckId, deckName }: { deckId: string; deckName: string }) {
   const [addKind, setAddKind] = useState<CardKind>('basic')
 
   const cards = useMemo(
-    () => data.cards.filter((card) => card.deckId === deckId).sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id)),
+    () => data.cards.filter((card) => card.deckId === deckId).sort(compareNewestFirst),
     [data.cards, deckId],
   )
   const stats = useMemo(() => statsOf(statsByDeck(cards, now), deckId), [cards, now, deckId])
@@ -72,7 +73,7 @@ function DeckView({ deckId, deckName }: { deckId: string; deckName: string }) {
     }
     return data.notes
       .filter((note) => note.deckId === deckId)
-      .sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id))
+      .sort(compareNewestFirst)
       .map((note) => {
         const parsed = parseCloze(note.text)
         return { note, segments: parsed.ok ? parsed.segments : null, keys: keysByNote.get(note.id) ?? [] }

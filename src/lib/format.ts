@@ -37,12 +37,13 @@ export function formatTime(ms: number): string {
   return isValidTime(ms) ? timeFormat.format(ms) : '—'
 }
 
-/** "۵ دقیقه دیگر", "دیروز", "همین حالا" … */
+/** "۵ دقیقه دیگر", "دیروز", "همین حالا", "کمتر از یک دقیقه دیگر" … */
 export function formatRelative(ms: number, now: number): string {
   if (!isValidTime(ms) || !isValidTime(now)) return '—'
   const diff = ms - now
   const abs = Math.abs(diff)
-  if (abs < MINUTE) return 'همین حالا'
+  // a review 40 s ahead is not due yet, so it must not read "now" next to "0 due"
+  if (abs < MINUTE) return diff > 0 ? 'کمتر از یک دقیقه دیگر' : 'همین حالا'
   if (abs < HOUR) return relativeFormat.format(Math.round(diff / MINUTE), 'minute')
   if (abs < DAY) return relativeFormat.format(Math.round(diff / HOUR), 'hour')
   return relativeFormat.format(Math.round(diff / DAY), 'day')

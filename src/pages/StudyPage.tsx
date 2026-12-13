@@ -4,6 +4,7 @@ import { useConfirm } from '../components/confirm/useConfirm.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { statsByDeck, statsOf } from '../domain/cards.ts'
+import { decksInOrder } from '../domain/collection.ts'
 import { cardsById, successRate, tally } from '../domain/session.ts'
 import type { SessionSummary, StudySession } from '../domain/types.ts'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
@@ -20,7 +21,7 @@ export function StudyPage() {
   const now = useNow()
   const startStudy = useStartStudy()
   const stats = useMemo(() => statsByDeck(data.cards, now), [data.cards, now])
-  const decks = useMemo(() => [...data.decks].sort((a, b) => a.createdAt - b.createdAt), [data.decks])
+  const decks = useMemo(() => decksInOrder(data.decks), [data.decks])
 
   return (
     <>

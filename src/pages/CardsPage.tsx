@@ -3,6 +3,7 @@ import { Link, NavigationType, useLocation, useNavigationType, useSearchParams }
 import { EmptyState } from '../components/EmptyState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { isDue } from '../domain/leitner.ts'
+import { decksInOrder } from '../domain/collection.ts'
 import {
   cardFilterParams,
   DEFAULT_FILTER,
@@ -41,7 +42,7 @@ export function CardsPage() {
   const searchRef = useRef<HTMLInputElement>(null)
   const ids = useId()
 
-  const decks = useMemo(() => [...data.decks].sort((a, b) => a.createdAt - b.createdAt), [data.decks])
+  const decks = useMemo(() => decksInOrder(data.decks), [data.decks])
   const decksById = useMemo(() => new Map(data.decks.map((deck) => [deck.id, deck])), [data.decks])
   const deckIds = useMemo(() => new Set(decksById.keys()), [decksById])
   const notesById = useMemo(() => new Map(data.notes.map((note) => [note.id, note])), [data.notes])

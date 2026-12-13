@@ -7,6 +7,7 @@ import { PageHeader } from '../components/PageHeader.tsx'
 import { TextField } from '../components/TextField.tsx'
 import { useToast } from '../components/toast/useToast.ts'
 import { statsByDeck, statsOf, type DeckStats } from '../domain/cards.ts'
+import { decksInOrder } from '../domain/collection.ts'
 import type { Deck } from '../domain/types.ts'
 import { LIMITS, validateDeckName } from '../domain/validation.ts'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
@@ -14,6 +15,7 @@ import { useNow } from '../hooks/useNow.ts'
 import { useStartStudy } from '../hooks/useStartStudy.ts'
 import { formatNumber, formatRelative } from '../lib/format.ts'
 import { deckNameError } from '../lib/messages.ts'
+import { preventRepeatClick } from '../lib/events.ts'
 import { useAppActions, useAppState } from '../state/hooks.ts'
 import styles from './DecksPage.module.css'
 
@@ -22,7 +24,7 @@ export function DecksPage() {
   const { data } = useAppState()
   const now = useNow()
   const stats = useMemo(() => statsByDeck(data.cards, now), [data.cards, now])
-  const decks = useMemo(() => [...data.decks].sort((a, b) => a.createdAt - b.createdAt), [data.decks])
+  const decks = useMemo(() => decksInOrder(data.decks), [data.decks])
 
   return (
     <>
@@ -74,7 +76,7 @@ function CreateDeckForm({ decks }: { decks: readonly Deck[] }) {
         maxLength={LIMITS.deckName}
         placeholder="مثلا: لغت‌های فصل ۳"
       />
-      <button type="submit" className="btn btn-primary">
+      <button type="submit" className="btn btn-primary" onClick={preventRepeatClick}>
         ساختن مجموعه
       </button>
     </form>

@@ -314,7 +314,8 @@ function Countdown({ deadline }: { deadline: number | null }) {
       </p>
     )
   }
-  const remainingMs = Math.max(0, deadline - now)
+  // clamped: the display clock may lag the deadline by one tick right after the tab became visible
+  const remainingMs = Math.min(TIMED_MS, Math.max(0, deadline - now))
   const seconds = Math.ceil(remainingMs / 1000)
   const warning = seconds <= WARNING_SECONDS
   return (

@@ -1,7 +1,7 @@
 import { createBasicCard, editBasicCard } from './cards.ts'
 import { parseCloze, syncClozeCards, unwrapBlank } from './cloze.ts'
 import { rescheduleForUnit } from './leitner.ts'
-import type { AppData, ClozeCard, Flashcard, IntervalUnit, Timestamp } from './types.ts'
+import type { AppData, ClozeCard, Deck, Flashcard, IntervalUnit, Timestamp } from './types.ts'
 
 /**
  * Pure operations on the decks/notes/cards collection. Each returns a new AppData;
@@ -9,6 +9,16 @@ import type { AppData, ClozeCard, Flashcard, IntervalUnit, Timestamp } from './t
  */
 
 export const EMPTY_DATA: AppData = { decks: [], notes: [], cards: [], session: null }
+
+/** Display order of decks: oldest first (ties by id, so the order is stable). */
+export function decksInOrder(decks: readonly Deck[]): Deck[] {
+  return [...decks].sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+
+/** Newest first, ties by id — for lists that show what was just added at the top. */
+export function compareNewestFirst(a: { createdAt: number; id: string }, b: { createdAt: number; id: string }): number {
+  return b.createdAt - a.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+}
 
 export function addDeck(data: AppData, id: string, name: string, now: Timestamp): AppData {
   return { ...data, decks: [...data.decks, { id, name: name.trim(), createdAt: now }] }

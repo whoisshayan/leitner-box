@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
@@ -16,6 +16,8 @@ import { LIMITS } from '../domain/validation.ts'
 import { useDocumentTitle } from '../hooks/useDocumentTitle.ts'
 import { cx } from '../lib/cx.ts'
 import { formatNumber, formatPercent } from '../lib/format.ts'
+import { preventRepeatClick } from '../lib/events.ts'
+import { successRate } from '../domain/session.ts'
 import { useAppState } from '../state/hooks.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
 import styles from './QuizPage.module.css'
@@ -155,10 +157,6 @@ function QuestionScreen({ quiz, step, onSubmit, onNext }: QuestionScreenProps) {
 
   // "ثبت پاسخ" and "سوال بعد" swap in the same spot, so the second click of a double click would
   // skip the feedback or submit the next question empty. Keyboard activation has detail 0.
-  const ignoreDoubleClick = (event: MouseEvent<HTMLButtonElement>) => {
-    if (event.detail > 1) event.preventDefault()
-  }
-
   return (
     <form className={styles.quiz} onSubmit={handleSubmit} onKeyDown={ignoreHeldEnter} noValidate>
       <div className={styles.progress}>
@@ -210,7 +208,7 @@ function QuestionScreen({ quiz, step, onSubmit, onNext }: QuestionScreenProps) {
       <div className={styles.actions}>
         {/* different keys: the "next" button is a fresh element, so autoFocus moves focus onto it */}
         {step.kind === 'answering' ? (
-          <button key="submit" type="submit" className="btn btn-primary" onClick={ignoreDoubleClick}>
+          <button key="submit" type="submit" className="btn btn-primary" onClick={preventRepeatClick}>
             ثبت پاسخ
           </button>
         ) : (
@@ -220,7 +218,7 @@ function QuestionScreen({ quiz, step, onSubmit, onNext }: QuestionScreenProps) {
             className="btn btn-primary"
             autoFocus
             aria-describedby={feedbackId}
-            onClick={ignoreDoubleClick}
+            onClick={preventRepeatClick}
           >
             {step.index === total - 1 ? 'دیدن نتیجه' : 'سوال بعد'}
           </button>
@@ -287,7 +285,7 @@ function Results({ quiz, deckPath, onRestart }: { quiz: QuizState; deckPath: str
           </div>
           <div>
             <dt>موفقیت</dt>
-            <dd>{formatPercent(summary.answered === 0 ? null : summary.correct / summary.answered)}</dd>
+            <dd>{formatPercent(successRate(summary))}</dd>
           </div>
         </dl>
         <div className="row">

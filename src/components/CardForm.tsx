@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 import { LIMITS, validateText } from '../domain/validation.ts'
 import { textError } from '../lib/messages.ts'
+import { preventRepeatClick } from '../lib/events.ts'
 import { TextField } from './TextField.tsx'
 import styles from './CardForm.module.css'
 
@@ -81,7 +82,7 @@ export function CardForm({
         />
       </div>
       <div className="row">
-        <button type="submit" className="btn btn-primary">
+        <button type="submit" className="btn btn-primary" onClick={preventRepeatClick}>
           {submitLabel}
         </button>
         {onCancel ? (

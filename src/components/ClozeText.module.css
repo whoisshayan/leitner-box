@@ -1,0 +1,32 @@
+.text {
+  display: block;
+  white-space: pre-wrap;
+}
+
+/* a blank reads like a word underlined in ink on the card */
+.blank {
+  padding-inline: var(--s-1);
+  border-block-end: 2px solid color-mix(in srgb, var(--c-primary) 45%, transparent);
+  border-radius: var(--r-paper) var(--r-paper) 0 0;
+  background: var(--c-primary-tint);
+  color: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* the blank this card asks for: an empty slot to fill in */
+.hidden {
+  border-block-end-style: dashed;
+  border-block-end-color: var(--c-ink-soft);
+  background: var(--c-paper-sunk);
+  color: var(--c-ink-soft);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* the answer, revealed inside the sentence */
+.revealed {
+  border-block-end-color: var(--c-primary);
+  color: var(--c-primary);
+  font-weight: 700;
+}

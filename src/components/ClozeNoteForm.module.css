@@ -1,0 +1,66 @@
+.form {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+/* the cards-to-be, as small index cards on a sunk tray under the field */
+.preview {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border: var(--border);
+  border-radius: var(--r-paper);
+  background: var(--c-paper-sunk);
+}
+
+.summary {
+  color: var(--c-ink-soft);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* cards will be deleted: the same crimson as the confirm button that follows */
+.summaryWarn {
+  color: var(--c-rule);
+}
+
+.status {
+  color: var(--c-ink-soft);
+  font-size: var(--fs-sm);
+}
+
+.list {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.item {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-paper);
+  background: var(--c-paper);
+  box-shadow: 0 1px 0 var(--c-ledger);
+}
+
+.question {
+  padding-block-end: var(--s-1);
+  border-block-end: 2px solid var(--c-rule);
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.itemFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.answer {
+  min-width: 0;
+  color: var(--c-ink-soft);
+  font-size: var(--fs-sm);
+}

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useConfirm } from '../components/confirm/useConfirm.ts'
+import { ClozeText } from '../components/ClozeText.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
+import { parseCloze, type ClozeSegment } from '../domain/cloze.ts'
 import { cardsById, currentCardId, resolveTimedOutcome, tally, TIMED_SECONDS, WARNING_SECONDS, type SessionTally } from '../domain/session.ts'
 import type { AnswerResult, Flashcard, StudySession } from '../domain/types.ts'
 import { useCardDeadline, useTicker } from '../hooks/useCardDeadline.ts'
@@ -176,6 +178,15 @@ function SessionBar({ deckName, session, counts, finished, onEnd }: SessionBarPr
  */
 function StudyCard({ session, card }: { session: StudySession; card: Flashcard }) {
   const actions = useAppActions()
+  const { data } = useAppState()
+  // a cloze card is shown as its sentence: its own blank as […], then filled in on the answer side
+  const noteText = card.kind === 'cloze' ? data.notes.find((note) => note.id === card.noteId)?.text : undefined
+  const segments = useMemo<ClozeSegment[] | null>(() => {
+    if (noteText === undefined) return null
+    const parsed = parseCloze(noteText)
+    return parsed.ok ? parsed.segments : null
+  }, [noteText])
+  const blankKey = card.kind === 'cloze' ? card.blankKey : null
   const [revealed, setRevealed] = useState(false)
   const shownAt = useRef(Number.POSITIVE_INFINITY)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -251,17 +262,25 @@ function StudyCard({ session, card }: { session: StudySession; card: Flashcard }
           <section className={cx(styles.face, styles.front)} inert={revealed} aria-hidden={revealed}>
             <p className={styles.side}>سوال</p>
             <p className={cx(styles.text, 'user-text')} dir="auto">
-              {card.question}
+              {segments ? <ClozeText segments={segments} hiddenKey={blankKey} /> : card.question}
             </p>
           </section>
           <section className={cx(styles.face, styles.back)} inert={!revealed} aria-hidden={!revealed}>
             <p className={styles.side}>پاسخ</p>
-            <p className={cx(styles.questionEcho, 'user-text')} dir="auto">
-              {card.question}
-            </p>
-            <p className={cx(styles.text, 'user-text')} dir="auto">
-              {card.answer}
-            </p>
+            {segments ? (
+              <p className={cx(styles.text, 'user-text')} dir="auto">
+                <ClozeText segments={segments} revealedKey={blankKey} />
+              </p>
+            ) : (
+              <>
+                <p className={cx(styles.questionEcho, 'user-text')} dir="auto">
+                  {card.question}
+                </p>
+                <p className={cx(styles.text, 'user-text')} dir="auto">
+                  {card.answer}
+                </p>
+              </>
+            )}
           </section>
         </div>
       </div>

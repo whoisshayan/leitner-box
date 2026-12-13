@@ -1,0 +1,91 @@
+.create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-paper);
+  background: var(--c-paper);
+  box-shadow: var(--shadow-paper);
+}
+
+.create > :first-child {
+  flex: 1 1 16rem;
+}
+
+/* align the button with the input, not the label */
+.create > button {
+  margin-block-start: calc(var(--fs-sm) * var(--lh-tight) + var(--s-1));
+}
+
+.list {
+  display: grid;
+  border-radius: var(--r-paper);
+  background: var(--c-paper);
+  box-shadow: var(--shadow-paper);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 13rem) auto;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  border-block-end: 1px solid var(--c-ledger);
+}
+
+.row:last-child {
+  border-block-end: none;
+}
+
+.info {
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.name {
+  justify-self: start;
+  color: var(--c-ink);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.name:hover {
+  color: var(--c-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--c-ink-soft);
+  font-size: var(--fs-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  justify-content: flex-end;
+}
+
+.rename {
+  display: grid;
+  gap: var(--s-2);
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+}

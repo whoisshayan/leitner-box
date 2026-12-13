@@ -33,6 +33,7 @@
 
 .name {
   font-size: var(--fs-xs);
+  white-space: nowrap;
   color: var(--c-ink-soft);
 }
 
@@ -42,4 +43,11 @@
 
 .compact .count {
   font-size: var(--fs-sm);
+}
+
+/* phones: keep the growing widths but flatter, so every label fits */
+@media (max-width: 480px) {
+  .strip {
+    grid-template-columns: 1fr 1.08fr 1.16fr 1.24fr 1.32fr;
+  }
 }

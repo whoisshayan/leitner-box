@@ -1,0 +1,55 @@
+.sectionTitle {
+  font-size: var(--fs-lg);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--s-3);
+}
+
+/* a small index card: white paper, red header rule, blue ledger lines below it */
+.card {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-paper);
+  background: var(--c-paper);
+  box-shadow: var(--shadow-paper);
+}
+
+.faces {
+  display: grid;
+  align-content: start;
+  gap: var(--s-2);
+}
+
+.question {
+  padding-block-end: var(--s-2);
+  border-block-end: 2px solid var(--c-rule);
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+
+.answer {
+  color: var(--c-ink-soft);
+  white-space: pre-wrap;
+}
+
+.cardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--c-ink-soft);
+  font-size: var(--fs-xs);
+}

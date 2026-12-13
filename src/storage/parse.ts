@@ -33,6 +33,7 @@ export interface ParseContext {
 }
 
 /** Human-readable (Persian) description of each repair/drop. */
+/** Each issue reads "<where>: <problem>؛ <what was repaired>." — see problemOf(). */
 export type Issues = string[]
 
 export const DEFAULT_SETTINGS: Settings = { intervalUnit: 'day' }
@@ -52,15 +53,15 @@ function nth(index: number): string {
 function parseDeck(raw: unknown, index: number, ctx: ParseContext, issues: Issues): Deck | null {
   const label = `مجموعه ${nth(index)}`
   if (!isRecord(raw) || !isId(raw.id)) {
-    issues.push(`${label}: ساختار یا شناسه نامعتبر بود و کنار گذاشته شد.`)
+    issues.push(`${label}: ساختار یا شناسه نامعتبر بود؛ کنار گذاشته شد.`)
     return null
   }
   let name = typeof raw.name === 'string' ? raw.name.trim() : ''
   if (!hasText(name)) {
-    issues.push(`${label}: نام نداشت و «${UNNAMED_DECK}» نام گرفت.`)
+    issues.push(`${label}: نام نداشت؛ «${UNNAMED_DECK}» نام گرفت.`)
     name = UNNAMED_DECK
   } else if (name.length > LIMITS.deckName) {
-    issues.push(`${label}: نام بیش از حد بلند بود و کوتاه شد.`)
+    issues.push(`${label}: نام بیش از حد بلند بود؛ کوتاه شد.`)
     name = name.slice(0, LIMITS.deckName).trim()
   }
   let createdAt = ctx.now
@@ -79,12 +80,12 @@ interface ParsedNote {
 function parseNote(raw: unknown, index: number, ctx: ParseContext, issues: Issues): ParsedNote | null {
   const label = `متن جای خالی ${nth(index)}`
   if (!isRecord(raw) || !isId(raw.id) || !isId(raw.deckId) || typeof raw.text !== 'string') {
-    issues.push(`${label}: ساختار نامعتبر بود و کنار گذاشته شد.`)
+    issues.push(`${label}: ساختار نامعتبر بود؛ کنار گذاشته شد.`)
     return null
   }
   const parsed = parseCloze(raw.text)
   if (!parsed.ok) {
-    issues.push(`${label}: متن جای خالی معتبر نبود و کنار گذاشته شد.`)
+    issues.push(`${label}: متن جای خالی معتبر نبود؛ کنار گذاشته شد.`)
     return null
   }
   let createdAt = ctx.now
@@ -104,7 +105,7 @@ function parseSchedule(raw: Record<string, unknown>, label: string, ctx: ParseCo
   if (!isTimestamp(raw.nextReviewAt)) {
     issues.push(`${label}: زمان مرور نامعتبر بود؛ سررسید شد.`)
   } else if (raw.nextReviewAt > ctx.now + MAX_INTERVAL_MS) {
-    issues.push(`${label}: زمان مرور دورتر از طولانی‌ترین فاصله بود و محدود شد.`)
+    issues.push(`${label}: زمان مرور دورتر از طولانی‌ترین فاصله بود؛ محدود شد.`)
     nextReviewAt = ctx.now + MAX_INTERVAL_MS
   } else {
     nextReviewAt = raw.nextReviewAt
@@ -119,21 +120,21 @@ function parseSchedule(raw: Record<string, unknown>, label: string, ctx: ParseCo
 function parseCard(raw: unknown, index: number, ctx: ParseContext, issues: Issues): Flashcard | null {
   const label = `کارت ${nth(index)}`
   if (!isRecord(raw)) {
-    issues.push(`${label}: ساختار نامعتبر بود و کنار گذاشته شد.`)
+    issues.push(`${label}: ساختار نامعتبر بود؛ کنار گذاشته شد.`)
     return null
   }
   if (!isId(raw.deckId)) {
-    issues.push(`${label}: مجموعه نداشت و کنار گذاشته شد.`)
+    issues.push(`${label}: مجموعه نداشت؛ کنار گذاشته شد.`)
     return null
   }
   let kind: 'basic' | 'cloze'
   if (raw.kind === 'basic' || raw.kind === 'cloze') {
     kind = raw.kind
   } else if (raw.kind === undefined && typeof raw.question === 'string') {
-    issues.push(`${label}: نوع نداشت و کارت عادی فرض شد.`)
+    issues.push(`${label}: نوع نداشت؛ کارت عادی فرض شد.`)
     kind = 'basic'
   } else {
-    issues.push(`${label}: نوع ناشناخته داشت و کنار گذاشته شد.`)
+    issues.push(`${label}: نوع ناشناخته داشت؛ کنار گذاشته شد.`)
     return null
   }
 
@@ -141,7 +142,7 @@ function parseCard(raw: unknown, index: number, ctx: ParseContext, issues: Issue
   if (isId(raw.id)) {
     id = raw.id
   } else {
-    issues.push(`${label}: شناسه نامعتبر بود و شناسه تازه گرفت.`)
+    issues.push(`${label}: شناسه نامعتبر بود؛ شناسه تازه گرفت.`)
     id = ctx.newId()
   }
   let createdAt = ctx.now
@@ -150,20 +151,20 @@ function parseCard(raw: unknown, index: number, ctx: ParseContext, issues: Issue
 
   if (kind === 'basic') {
     if (!isNonEmptyString(raw.question) || !isNonEmptyString(raw.answer)) {
-      issues.push(`${label}: سوال یا پاسخ خالی بود و کنار گذاشته شد.`)
+      issues.push(`${label}: سوال یا پاسخ خالی بود؛ کنار گذاشته شد.`)
       return null
     }
     const question = raw.question.trim()
     const answer = raw.answer.trim()
     if (question.length > LIMITS.cardText || answer.length > LIMITS.cardText) {
-      issues.push(`${label}: سوال یا پاسخ بیش از حد بلند بود و کنار گذاشته شد.`)
+      issues.push(`${label}: سوال یا پاسخ بیش از حد بلند بود؛ کنار گذاشته شد.`)
       return null
     }
     return { kind, id, deckId: raw.deckId, question, answer, ...parseSchedule(raw, label, ctx, issues), createdAt }
   }
 
   if (!isId(raw.noteId) || !isNonEmptyString(raw.blankKey)) {
-    issues.push(`${label}: اطلاعات جای خالی نداشت و کنار گذاشته شد.`)
+    issues.push(`${label}: اطلاعات جای خالی نداشت؛ کنار گذاشته شد.`)
     return null
   }
   // question/answer of cloze cards are regenerated from the note text later
@@ -192,7 +193,7 @@ export interface Collection {
 function listOf(value: unknown, label: string, issues: Issues): unknown[] {
   if (value === undefined) return []
   if (isUnknownArray(value)) return value
-  issues.push(`فهرست ${label} معتبر نبود و خالی شد.`)
+  issues.push(`فهرست ${label} معتبر نبود؛ خالی شد.`)
   return []
 }
 
@@ -208,11 +209,11 @@ export function parseCollection(raw: Record<string, unknown>, ctx: ParseContext,
     const deck = parseDeck(entry, index, ctx, issues)
     if (!deck) return
     if (deckIds.has(deck.id)) {
-      issues.push(`مجموعه ${nth(index)}: شناسه تکراری داشت و کنار گذاشته شد.`)
+      issues.push(`مجموعه ${nth(index)}: شناسه تکراری داشت؛ کنار گذاشته شد.`)
       return
     }
     const name = uniqueName(deck.name, deckNames)
-    if (name !== deck.name) issues.push(`مجموعه ${nth(index)}: نام تکراری بود و «${name}» نام گرفت.`)
+    if (name !== deck.name) issues.push(`مجموعه ${nth(index)}: نام تکراری بود؛ «${name}» نام گرفت.`)
     deckIds.add(deck.id)
     deckNames.add(normalizeText(name))
     decks.push({ ...deck, name })
@@ -223,9 +224,9 @@ export function parseCollection(raw: Record<string, unknown>, ctx: ParseContext,
     const parsed = parseNote(entry, index, ctx, issues)
     if (!parsed) return
     if (notes.has(parsed.note.id)) {
-      issues.push(`متن جای خالی ${nth(index)}: شناسه تکراری داشت و کنار گذاشته شد.`)
+      issues.push(`متن جای خالی ${nth(index)}: شناسه تکراری داشت؛ کنار گذاشته شد.`)
     } else if (!deckIds.has(parsed.note.deckId)) {
-      issues.push(`متن جای خالی ${nth(index)}: به مجموعه‌ای ناموجود اشاره داشت و کنار گذاشته شد.`)
+      issues.push(`متن جای خالی ${nth(index)}: به مجموعه‌ای ناموجود اشاره داشت؛ کنار گذاشته شد.`)
     } else {
       notes.set(parsed.note.id, parsed)
     }
@@ -239,26 +240,26 @@ export function parseCollection(raw: Record<string, unknown>, ctx: ParseContext,
     if (!card) return
     const label = `کارت ${nth(index)}`
     if (cardIds.has(card.id)) {
-      issues.push(`${label}: شناسه تکراری داشت و کنار گذاشته شد.`)
+      issues.push(`${label}: شناسه تکراری داشت؛ کنار گذاشته شد.`)
       return
     }
     if (!deckIds.has(card.deckId)) {
-      issues.push(`${label}: به مجموعه‌ای ناموجود اشاره داشت و کنار گذاشته شد.`)
+      issues.push(`${label}: به مجموعه‌ای ناموجود اشاره داشت؛ کنار گذاشته شد.`)
       return
     }
     if (card.kind === 'cloze') {
       const parsed = notes.get(card.noteId)
       const siblings = clozeByNote.get(card.noteId) ?? []
       if (!parsed || parsed.note.deckId !== card.deckId) {
-        issues.push(`${label}: متن جای خالی‌اش پیدا نشد و کنار گذاشته شد.`)
+        issues.push(`${label}: متن جای خالی‌اش پیدا نشد؛ کنار گذاشته شد.`)
         return
       }
       if (!parsed.segments.some((segment) => segment.kind === 'blank' && segment.key === card.blankKey)) {
-        issues.push(`${label}: جای خالی‌اش در متن وجود نداشت و کنار گذاشته شد.`)
+        issues.push(`${label}: جای خالی‌اش در متن وجود نداشت؛ کنار گذاشته شد.`)
         return
       }
       if (siblings.some((sibling) => sibling.blankKey === card.blankKey)) {
-        issues.push(`${label}: برای یک جای خالی دو کارت بود و دومی کنار گذاشته شد.`)
+        issues.push(`${label}: برای یک جای خالی دو کارت بود؛ دومی کنار گذاشته شد.`)
         return
       }
       const withFaces: ClozeCard = { ...card, ...clozeFaces(parsed.segments, card.blankKey) }
@@ -275,7 +276,7 @@ export function parseCollection(raw: Record<string, unknown>, ctx: ParseContext,
     const existing = clozeByNote.get(note.id) ?? []
     const complete = syncClozeCards(note, segments, existing, ctx.now, ctx.newId)
     if (complete.length !== existing.length) {
-      issues.push(`متن «${note.text.slice(0, 30)}»: برای ${count(complete.length - existing.length)} جای خالی کارت ساخته شد.`)
+      issues.push(`متن «${note.text.slice(0, 30)}»: ${count(complete.length - existing.length)} جای خالی بدون کارت داشت؛ کارتشان ساخته شد.`)
     }
     cards.push(...complete)
   }
@@ -307,32 +308,33 @@ function parseAnswer(raw: unknown, mode: SessionMode, card: Flashcard | undefine
   const answeredAt = isTimestamp(record.answeredAt) ? record.answeredAt : null
   if (outcome && before && after && answeredAt !== null) return { outcome, answeredAt, before, after }
   if (!fallback) {
-    issues.push('یک پاسخ ناقص در جلسه به کارتی ناموجود اشاره داشت و کنار گذاشته شد.')
+    issues.push('یک پاسخ ناقص در جلسه به کارتی ناموجود اشاره داشت؛ کنار گذاشته شد.')
     return 'drop'
   }
   // keep the slot answered so the card is not answered (and moved) a second time
-  issues.push('یک پاسخ ثبت‌شده در جلسه ناقص بود و ترمیم شد.')
+  issues.push('یک پاسخ ثبت‌شده در جلسه ناقص بود؛ ترمیم شد.')
   return { outcome: outcome ?? 'wrong', answeredAt: answeredAt ?? fallback.nextReviewAt, before: before ?? fallback, after: after ?? fallback }
 }
 
 function parseSession(raw: unknown, collection: Collection, ctx: ParseContext, issues: Issues): StudySession | null {
   if (raw === null || raw === undefined) return null
   if (!isRecord(raw) || !isId(raw.id) || !isId(raw.deckId) || !isUnknownArray(raw.items)) {
-    issues.push('جلسه نیمه‌تمام ساختار نامعتبری داشت و کنار گذاشته شد.')
+    issues.push('جلسه نیمه‌تمام ساختار نامعتبری داشت؛ کنار گذاشته شد.')
     return null
   }
   const deckId = raw.deckId
   if (!collection.decks.some((deck) => deck.id === deckId)) {
-    issues.push('جلسه نیمه‌تمام به مجموعه‌ای ناموجود اشاره داشت و کنار گذاشته شد.')
+    issues.push('جلسه نیمه‌تمام به مجموعه‌ای ناموجود اشاره داشت؛ کنار گذاشته شد.')
     return null
   }
   let mode: SessionMode = 'normal'
   if (raw.mode === 'normal' || raw.mode === 'timed') mode = raw.mode
-  else issues.push('حالت جلسه نیمه‌تمام نامعتبر بود و «عادی» شد.')
+  else issues.push('حالت جلسه نیمه‌تمام نامعتبر بود؛ «عادی» شد.')
 
   const cards = new Map(collection.cards.map((card) => [card.id, card]))
   const seen = new Set<string>()
   const items: SessionItem[] = []
+  let dangling = 0
   for (const entry of raw.items) {
     if (!isRecord(entry) || !isId(entry.cardId) || seen.has(entry.cardId)) {
       issues.push('یک مورد تکراری یا نامعتبر از جلسه نیمه‌تمام حذف شد.')
@@ -340,16 +342,24 @@ function parseSession(raw: unknown, collection: Collection, ctx: ParseContext, i
     }
     const card = cards.get(entry.cardId)
     if (card && card.deckId !== deckId) {
-      issues.push('کارتی از مجموعه دیگر در جلسه نیمه‌تمام بود و حذف شد.')
+      issues.push('کارتی از مجموعه دیگر در جلسه نیمه‌تمام بود؛ حذف شد.')
       continue
     }
     const answer = parseAnswer(entry.answer ?? null, mode, card, issues)
-    // an unanswered slot whose card was deleted is simply skipped — not an error
-    if (answer === 'drop' || (answer === null && !card)) continue
+    if (answer === 'drop') continue
+    if (answer === null && !card) {
+      // normal edits prune these (deleting a card updates the session), so this is stale data
+      dangling += 1
+      continue
+    }
     seen.add(entry.cardId)
     items.push({ cardId: entry.cardId, answer })
   }
-  if (items.length === 0) return null
+  if (dangling > 0) issues.push(`${count(dangling)} کارت جلسه نیمه‌تمام دیگر وجود نداشت؛ از جلسه حذف شد.`)
+  if (items.length === 0) {
+    issues.push('جلسه نیمه‌تمام هیچ کارت باقی‌مانده‌ای نداشت؛ کنار گذاشته شد.')
+    return null
+  }
 
   let startedAt = ctx.now
   if (isTimestamp(raw.startedAt) && raw.startedAt <= ctx.now) startedAt = raw.startedAt
@@ -360,7 +370,7 @@ function parseSession(raw: unknown, collection: Collection, ctx: ParseContext, i
 /** Everything stored under the data key. */
 export function parseAppData(raw: unknown, ctx: ParseContext, issues: Issues): AppData {
   if (!isRecord(raw)) {
-    issues.push('داده اصلی ساختار نامعتبری داشت و خالی شد.')
+    issues.push('داده اصلی ساختار نامعتبری داشت؛ خالی شد.')
     return { decks: [], notes: [], cards: [], session: null }
   }
   const collection = parseCollection(raw, ctx, issues)
@@ -371,11 +381,11 @@ export function parseAppData(raw: unknown, ctx: ParseContext, issues: Issues): A
 
 export function parseSettings(raw: unknown, issues: Issues): Settings {
   if (!isRecord(raw)) {
-    issues.push('تنظیمات نامعتبر بود و به حالت پیش‌فرض برگشت.')
+    issues.push('تنظیمات نامعتبر بود؛ به حالت پیش‌فرض برگشت.')
     return DEFAULT_SETTINGS
   }
   if (raw.intervalUnit === 'day' || raw.intervalUnit === 'minute') return { intervalUnit: raw.intervalUnit }
-  issues.push('واحد فاصله مرور نامعتبر بود و «روز» شد.')
+  issues.push('واحد فاصله مرور نامعتبر بود؛ «روز» شد.')
   return DEFAULT_SETTINGS
 }
 
@@ -392,7 +402,7 @@ function parseSummary(raw: unknown): SessionSummary | null {
 
 export function parseHistory(raw: unknown, issues: Issues): SessionSummary[] {
   if (!isUnknownArray(raw)) {
-    issues.push('تاریخچه جلسات نامعتبر بود و خالی شد.')
+    issues.push('تاریخچه جلسات نامعتبر بود؛ خالی شد.')
     return []
   }
   const seen = new Set<string>()
@@ -413,4 +423,13 @@ export function parseHistory(raw: unknown, issues: Issues): SessionSummary[] {
   const history = valid.sort(compareHistory)
   if (history.length > HISTORY_LIMIT) issues.push(`تاریخچه بیش از ${count(HISTORY_LIMIT)} مورد داشت؛ قدیمی‌ترها حذف شدند.`)
   return history.slice(0, HISTORY_LIMIT)
+}
+
+/**
+ * The problem part of an issue, without the repair clause. An imported file is rejected rather
+ * than repaired, so telling the user what *would* have been repaired would be misleading.
+ */
+export function problemOf(issue: string): string {
+  const cut = issue.lastIndexOf('؛ ')
+  return cut === -1 ? issue : `${issue.slice(0, cut)}.`
 }

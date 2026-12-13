@@ -60,7 +60,7 @@ describe('loadState: empty and unavailable storage', () => {
   it('no localStorage at all: runs in memory and says so', () => {
     const report = loadState(null, ctx)
     expect(report.available).toBe(false)
-    expect(report.issues).toHaveLength(1)
+    expect(report.issues).toEqual([])
   })
 
   it('getItem throwing (corrupted browser storage) is reported, not thrown', () => {
@@ -240,10 +240,10 @@ describe('loadState: session', () => {
     expect(loaded?.items[0]?.answer?.outcome).toBe('wrong')
   })
 
-  it('silently skips unanswered slots of deleted cards; drops an empty session', () => {
+  it('reports unanswered slots of missing cards (normal edits prune them) and an emptied session', () => {
     const report = loadData({ decks: [DECK], cards: [], session: { ...session, items: [{ cardId: 'c2', answer: null }] } })
     expect(report.state.data.session).toBeNull()
-    expect(report.issues).toEqual([])
+    expect(report.issues).toHaveLength(2)
   })
 })
 

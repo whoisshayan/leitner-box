@@ -2,7 +2,7 @@ import { normalizeText } from '../domain/text.ts'
 import type { AppData, ClozeNote, Deck, Flashcard, Timestamp } from '../domain/types.ts'
 import { uniqueName } from '../domain/validation.ts'
 import { isRecord, isUnknownArray, parseJson } from './guards.ts'
-import { parseCollection, type Collection, type ParseContext } from './parse.ts'
+import { parseCollection, problemOf, type Collection, type ParseContext } from './parse.ts'
 
 /** JSON export / import of decks and cards (PRD §3.9). */
 
@@ -74,7 +74,8 @@ export function parseImport(text: string, ctx: ParseContext): ImportResult {
   const collection = parseCollection(raw, ctx, issues)
   if (issues.length > 0) {
     const extra = issues.length - MAX_REPORTED_ERRORS
-    const errors = issues.slice(0, MAX_REPORTED_ERRORS)
+    // report what is wrong in the file, not how loading would have repaired it
+    const errors = issues.slice(0, MAX_REPORTED_ERRORS).map(problemOf)
     if (extra > 0) errors.push(`و ${extra.toLocaleString('fa-IR')} مشکل دیگر.`)
     return { ok: false, errors }
   }

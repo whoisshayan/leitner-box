@@ -87,7 +87,8 @@ export interface BackupSnapshot {
 /** Load everything once at startup (outside React, so StrictMode cannot run it twice). */
 export function loadState(store: KeyValueStore | null, ctx: ParseContext): LoadReport {
   if (!store) {
-    return { state: DEFAULT_STATE, issues: ['حافظه مرورگر (localStorage) در دسترس نیست؛ تغییرات فقط تا بستن صفحه می‌مانند.'], available: false }
+    // nothing was invalid; `available: false` drives a lasting warning in the UI instead
+    return { state: DEFAULT_STATE, issues: [], available: false }
   }
   const issues: Issues = []
   const data = loadKey(store, STORAGE_KEYS.data, EMPTY_DATA, 'داده‌ها', (raw) => parseAppData(raw, ctx, issues), issues)

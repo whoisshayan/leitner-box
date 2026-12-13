@@ -1,0 +1,235 @@
+.page {
+  display: grid;
+  gap: var(--s-5);
+}
+
+/* ---------- session bar (replaces the app navigation on this page) ---------- */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+  padding-block-end: var(--s-3);
+  border-block-end: var(--border);
+}
+
+.title {
+  min-width: 0;
+}
+
+.deck {
+  font-weight: 700;
+}
+
+.mode {
+  color: var(--c-ink-soft);
+  font-size: var(--fs-xs);
+}
+
+.stats {
+  display: flex;
+  gap: var(--s-4);
+}
+
+.stats div {
+  display: grid;
+  justify-items: center;
+}
+
+.stats dt {
+  color: var(--c-ink-soft);
+  font-size: var(--fs-xs);
+}
+
+.stats dd {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+}
+
+.correct dd {
+  color: var(--c-leaf);
+}
+
+.wrong dd {
+  color: var(--c-rule);
+}
+
+.barActions {
+  display: flex;
+  gap: var(--s-1);
+}
+
+/* ---------- the card ---------- */
+.study {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.scene {
+  perspective: 1400px;
+}
+
+.card {
+  --ledger-line: 2.4rem;
+
+  display: grid;
+  min-block-size: 18rem;
+  transform-style: preserve-3d;
+  transition: transform var(--t-flip) var(--ease);
+  border-radius: var(--r-paper);
+  outline: none;
+}
+
+.card:focus-visible {
+  box-shadow: 0 0 0 3px var(--c-focus);
+}
+
+.flipped {
+  transform: rotateY(180deg);
+}
+
+/* both faces share one grid cell, so the card is as tall as the longer side */
+.face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-5) var(--s-5) var(--s-6);
+  border-radius: var(--r-paper);
+  background: var(--c-paper);
+  box-shadow: var(--shadow-paper);
+  backface-visibility: hidden;
+}
+
+.back {
+  transform: rotateY(180deg);
+}
+
+/* the crimson header rule of an index card */
+.side {
+  padding-block-end: var(--s-2);
+  border-block-end: 2px solid var(--c-rule);
+  color: var(--c-rule);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+/* ledger lines belong to the text block, so every line of text sits on a rule; it fills the card */
+.text {
+  flex: 1;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: var(--ledger-line);
+  white-space: pre-wrap;
+  background: linear-gradient(to bottom, transparent calc(100% - 1px), var(--c-ledger) calc(100% - 1px)) 0 0 / 100% var(--ledger-line);
+}
+
+.questionEcho {
+  color: var(--c-ink-soft);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+}
+
+/* ---------- answer controls ---------- */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+}
+
+.controls button {
+  min-block-size: 3.25rem;
+  font-size: var(--fs-lg);
+}
+
+.revealButton {
+  grid-column: 1 / -1;
+}
+
+.wrongButton {
+  border-color: color-mix(in srgb, var(--c-rule) 45%, transparent);
+  background: var(--c-paper);
+  color: var(--c-rule);
+}
+
+.wrongButton:hover {
+  background: var(--c-rule-tint);
+}
+
+.controls kbd {
+  padding: 0 var(--s-1);
+  border: 1px solid currentcolor;
+  border-radius: var(--r-paper);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  opacity: 0.7;
+}
+
+/* ---------- timer ---------- */
+.timer {
+  display: grid;
+  gap: var(--s-1);
+  color: var(--c-ink-soft);
+  font-size: var(--fs-sm);
+}
+
+.track {
+  overflow: hidden;
+  block-size: 0.5rem;
+  border-radius: var(--r-pill);
+  background: var(--c-paper-sunk);
+}
+
+.fill {
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--c-primary);
+  transition: inline-size 250ms linear;
+}
+
+.timerText {
+  font-weight: 600;
+}
+
+.warning {
+  color: var(--c-rule);
+}
+
+.warning .fill {
+  background: var(--c-rule);
+}
+
+.warningText {
+  margin-inline-start: var(--s-2);
+}
+
+/* ---------- finished ---------- */
+.finished {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+}
+
+.finishedTitle {
+  font-size: var(--fs-xl);
+}
+
+@media (max-width: 480px) {
+  .card {
+    min-block-size: 14rem;
+  }
+
+  .face {
+    padding: var(--s-4) var(--s-4) var(--s-5);
+  }
+
+  .text {
+    font-size: var(--fs-lg);
+  }
+
+  .stats {
+    gap: var(--s-3);
+  }
+}

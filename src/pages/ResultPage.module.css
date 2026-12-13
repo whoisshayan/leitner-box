@@ -1,0 +1,44 @@
+/* the result reads like a filled-in index card: crimson header rule, one ledger line per figure */
+.sheet {
+  max-inline-size: 36rem;
+  padding: var(--s-5);
+  border-radius: var(--r-paper);
+  background: var(--c-paper);
+  box-shadow: var(--shadow-paper);
+}
+
+.heading {
+  padding-block-end: var(--s-2);
+  border-block-end: 2px solid var(--c-rule);
+  font-weight: 700;
+}
+
+.lines {
+  display: grid;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-block: var(--s-2);
+  border-block-end: 1px solid var(--c-ledger);
+}
+
+.line dt {
+  color: var(--c-ink-soft);
+}
+
+.line dd {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.good dd {
+  color: var(--c-leaf);
+}
+
+.bad dd {
+  color: var(--c-rule);
+}

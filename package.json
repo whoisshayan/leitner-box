@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Client-side Leitner box flashcard app (React + TypeScript)",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

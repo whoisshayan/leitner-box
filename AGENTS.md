@@ -47,3 +47,17 @@ Expected before coding (from the assignment's hints):
 4. Computing the next review time from the old box instead of the new one.
 
 Observed during this project (with the fix) — appended as they happen, details in `docs/agent-log.md`.
+
+5. **Piping a check into `tail`/`head` hides its exit code.** `pnpm check | tail -3` "passed" while typecheck failed and a
+   broken tree was committed. Run checks unpiped (redirect to a file), and verify the *staged* tree, not the working tree.
+6. **`as const` slips in (three times, all in tests).** The linter does not catch it. Write a typed declaration instead
+   (`const answer: SessionAnswer = { outcome: 'correct', … }`) and grep before committing.
+7. **Serializers that do not round-trip.** Rebuilding text or data from a normalized/trimmed form changed how it parsed
+   (cloze `[[arr[0] ]]` → `[[arr[0]]]`), and repairs that produced values the next load repaired again (deck name suffix
+   past the 60-char limit; history re-sorted differently on every load). Every repair or rewrite needs a test that
+   "load → save → load" is stable and reports no issues the second time.
+8. **Impure render.** `Date.now()` read during render, then `setState` called synchronously in an effect. Use an external
+   store (`useSyncExternalStore`) for the display clock and read `Date.now()` in event handlers.
+9. **Double clicks on buttons that swap in place.** "Submit" → "Next" (quiz) and "Answer" → next card's "Reveal" sit
+   in the same spot, so the second click of a double click acts on the new button. Ignore `event.detail > 1` and keep
+   the reducer's current-card guard.

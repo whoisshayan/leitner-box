@@ -1,0 +1,31 @@
+# dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# local settings / secrets
+.env.local
+.env.*.local
+*.local
+
+# editors & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# agent-local files
+.claude/settings.local.json
+.claude/worktrees/
+
+# assignment handout (not part of the deliverable)
+تمرین دوم.pdf

@@ -95,10 +95,16 @@ export function AppStoreProvider({ initial, store, children }: ProviderProps) {
       redo: (sessionId) => dispatch({ type: 'session/redo', sessionId }),
       finishSession: (sessionId) => dispatch({ type: 'session/finish', sessionId, now: stamp() }),
       setIntervalUnit: (unit) => dispatch({ type: 'settings/interval-unit', unit }),
-      replaceData: (data) => dispatch({ type: 'data/replace', data }),
+      importData(data) {
+        // storage unavailable (store === null): the whole app runs in memory, so the import does too
+        if (store && !writeKey(store, STORAGE_KEYS.data, data)) return false
+        // the persist effect then finds the same JSON already stored and skips the second setItem
+        dispatch({ type: 'data/replace', data })
+        return true
+      },
       resetAll: () => dispatch({ type: 'data/reset' }),
     }),
-    [],
+    [store],
   )
 
   const dismissLoadIssues = useCallback(() => setLoadIssues([]), [])

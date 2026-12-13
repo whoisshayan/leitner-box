@@ -17,7 +17,11 @@ export interface AppActions {
   redo(sessionId: string): void
   finishSession(sessionId: string): void
   setIntervalUnit(unit: IntervalUnit): void
-  replaceData(data: AppData): void
+  /**
+   * Switch to imported data (replace or merge result). It is written to localStorage FIRST: if it
+   * does not fit, nothing changes and `false` is returned (PRD §3.9). Without storage it applies in memory.
+   */
+  importData(data: AppData): boolean
   resetAll(): void
 }
 

@@ -1,0 +1,220 @@
+/* The quiz is a narrow column under the page header: one index card at a time. */
+.quiz,
+.start,
+.results {
+  width: 100%;
+  max-width: 42rem;
+}
+
+.quiz {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.start {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.startTitle {
+  font-size: var(--fs-lg);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
+.actions > :global(.btn) {
+  min-width: 9rem;
+}
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  color: var(--c-ink-soft);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* the index card: white paper, the question above a crimson rule, the answer below it */
+.card {
+  display: grid;
+  gap: var(--s-5);
+  min-width: 0;
+  padding: var(--s-5);
+  border-radius: var(--r-paper);
+  background: var(--c-paper);
+  box-shadow: var(--shadow-paper);
+}
+
+.question {
+  padding-block-end: var(--s-3);
+  border-block-end: 2px solid var(--c-rule);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  white-space: pre-wrap;
+}
+
+.feedback {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-inline-start: 4px solid;
+  border-radius: var(--r-control);
+}
+
+.feedbackCorrect {
+  border-color: var(--c-leaf);
+  background: var(--c-leaf-tint);
+}
+
+.feedbackWrong {
+  border-color: var(--c-rule);
+  background: var(--c-rule-tint);
+}
+
+.verdict {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.feedbackCorrect .verdict {
+  color: var(--c-leaf);
+}
+
+.feedbackWrong .verdict {
+  color: var(--c-rule);
+}
+
+/* "your answer / correct answer" pairs, used in the feedback and in the mistakes list */
+.answers {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+}
+
+.answers > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.answers dt {
+  color: var(--c-ink-soft);
+  font-size: var(--fs-sm);
+}
+
+.answers dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.results {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.resultTitle:focus {
+  outline: none;
+}
+
+.score {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.score > div {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-3);
+  border: var(--border);
+  border-radius: var(--r-control);
+}
+
+.score dt {
+  color: var(--c-ink-soft);
+  font-size: var(--fs-sm);
+}
+
+.score dd {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: var(--lh-tight);
+}
+
+.scoreCorrect dd {
+  color: var(--c-leaf);
+}
+
+.scoreWrong dd {
+  color: var(--c-rule);
+}
+
+/* mistakes: rows on one paper panel, like the decks list */
+.mistakes {
+  display: grid;
+  border-radius: var(--r-paper);
+  background: var(--c-paper);
+  box-shadow: var(--shadow-paper);
+}
+
+.mistake {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+  padding: var(--s-4);
+  border-block-end: 1px solid var(--c-ledger);
+}
+
+.mistake:last-child {
+  border-block-end: none;
+}
+
+.mistakeQuestion {
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 30rem) {
+  .card {
+    padding: var(--s-4);
+  }
+
+  .actions > :global(.btn) {
+    flex: 1 1 auto;
+  }
+
+  .answers > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .score {
+    gap: var(--s-2);
+  }
+
+  .score > div {
+    padding: var(--s-2);
+  }
+
+  .score dd {
+    font-size: var(--fs-xl);
+  }
+}

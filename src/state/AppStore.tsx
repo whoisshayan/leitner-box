@@ -59,6 +59,9 @@ export function AppStoreProvider({ initial, store, children }: ProviderProps) {
     const onStorage = (event: StorageEvent) => {
       if (event.storageArea !== store || !isOwnKey(event.key)) return
       const report = loadState(store, { now: Date.now(), newId: createId })
+      // what was just read counts as saved: writing it back would fire a storage event in the
+      // other tab, which would reload and write again (ping-pong between open tabs)
+      saved.current = { data: report.state.data, settings: report.state.settings, history: report.state.history }
       dispatch({ type: 'storage/hydrate', persisted: report.state })
     }
     window.addEventListener('storage', onStorage)

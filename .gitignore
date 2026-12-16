@@ -27,5 +27,5 @@ Thumbs.db
 .claude/settings.local.json
 .claude/worktrees/
 
-# assignment handout (not part of the deliverable)
-تمرین دوم.pdf
+# assignment handout in the root folder (not part of the deliverable; docs/REPORT.pdf is tracked)
+/*.pdf

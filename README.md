@@ -1,82 +1,85 @@
-# جعبه لایتنر
+# Leitner Box
 
-اپلیکیشن تک‌صفحه‌ای برای مرور فلش‌کارت به روش **جعبه لایتنر**، با React و TypeScript.
-هر کارت در یکی از پنج جعبه است؛ پاسخ درست آن را یک جعبه جلو می‌برد و پاسخ غلط به جعبه ۱ برمی‌گرداند،
-و زمان مرور بعدی از روی جعبه جدید حساب می‌شود (۱، ۲، ۴، ۸ و ۱۶ روز).
-برنامه سرور ندارد و همه داده‌ها در `localStorage` مرورگر می‌ماند.
+A single-page app for reviewing flashcards with the **Leitner box** method, built with React and TypeScript.
+Every card sits in one of five boxes. A correct answer moves it one box forward, a wrong answer sends it back to box 1,
+and the next review time is computed from the new box (1, 2, 4, 8 and 16 days).
+There is no server: all data stays in the browser's `localStorage`.
 
-- شرح کامل قابلیت‌ها و معیار «تمام» هر کدام: [`PRD.md`](PRD.md)
-- قواعد کار با ایجنت در این مخزن: [`AGENTS.md`](AGENTS.md)
-- گزارش (ساختار داده، جداسازی منطق و UI، وابستگی‌ها، کار با ایجنت): [`docs/REPORT.md`](docs/REPORT.md)
-- اشتباه‌های ایجنت که در طول پروژه دیده و اصلاح شد: [`docs/agent-log.md`](docs/agent-log.md)
+- Full feature list and the "done" criteria of each feature: [`PRD.md`](PRD.md)
+- Rules for coding agents in this repository: [`AGENTS.md`](AGENTS.md)
+- Report, in Persian (data model, separation of logic and UI, dependencies, working with the agent): [`docs/REPORT.md`](docs/REPORT.md), [PDF](docs/REPORT.pdf)
+- Agent mistakes seen and fixed during the project: [`docs/agent-log.md`](docs/agent-log.md)
 
-## اجرا
+## Getting started
 
-پیش‌نیاز: Node.js نسخه ۲۰ به بالا و [pnpm](https://pnpm.io) (پروژه با pnpm 12 ساخته شده؛ قالب lockfile با pnpm 9 به بعد سازگار است).
+Requirements: Node.js 20 or later and [pnpm](https://pnpm.io) (built with pnpm 12; the lockfile format works with pnpm 9 and later).
 
 ```bash
-pnpm install      # نصب وابستگی‌ها
-pnpm dev          # اجرای محلی روی http://localhost:5173
-pnpm build        # ساخت نسخه نهایی در dist/
-pnpm preview      # اجرای همان نسخه نهایی
+pnpm install      # install dependencies
+pnpm dev          # run locally on http://localhost:5173
+pnpm build        # production build in dist/
+pnpm preview      # serve that production build
 ```
 
-| کار | دستور |
+| Task | Command |
 | --- | --- |
-| بررسی نوع‌ها | `pnpm typecheck` |
-| lint (ممنوعیت `any`، `as`، `!` و `ts-ignore`) | `pnpm lint` |
-| تست‌های واحد (یک بار، بدون watch) | `pnpm test` |
-| همه موارد بالا + build (پیش از هر کامیت) | `pnpm check` |
+| Type check | `pnpm typecheck` |
+| Lint (bans `any`, `as`, `!` and `ts-ignore`) | `pnpm lint` |
+| Unit tests (single run, no watch mode) | `pnpm test` |
+| All of the above + build (before every commit) | `pnpm check` |
 
-مسیرها با `HashRouter` هستند و `base` در Vite نسبی است، پس پوشه `dist/` روی هر میزبان ایستا یا حتی از روی دیسک کار می‌کند
-و بارگذاری دوباره هر صفحه خطای ۴۰۴ نمی‌دهد.
+Routes use hash routing and Vite's `base` is relative, so the `dist/` folder works on any static host, or even straight from disk,
+and reloading a page never gives a 404.
 
-## صفحه‌ها
+## Pages
 
-| صفحه | مسیر | کار |
+| Page | Route | What it does |
 | --- | --- | --- |
-| مجموعه‌ها | `#/decks` | ساخت، تغییر نام، حذف؛ تعداد کارت‌ها، آماده مرور و کارت‌های هر جعبه |
-| فلش‌کارت‌ها | `#/decks/:deckId` | افزودن، ویرایش و حذف کارت ساده و کارت جای خالی؛ شروع مرور و آزمون |
-| جلسات مطالعه | `#/study` | ادامه جلسه نیمه‌تمام، شروع «مرور» یا «مرور زمان‌دار» برای هر مجموعه، تاریخچه |
-| جلسه | `#/study/session` | خود جلسه (نوار ناوبری پنهان است) |
-| نتیجه | `#/study/results/:id` | نتیجه یک جلسه |
-| آزمون نوشتاری | `#/decks/:deckId/quiz` | تایپ پاسخ؛ زمان‌بندی کارت‌ها را تغییر نمی‌دهد |
-| همه کارت‌ها | `#/cards` | جست‌وجو و فیلتر وضعیت و مجموعه؛ مقدارها در آدرس می‌ماند |
-| تنظیمات | `#/settings` | حالت آزمایشی (دقیقه)، خروجی و ورود JSON، نسخه پشتیبان، پاک‌کردن داده |
+| Decks | `#/decks` | Create, rename and delete decks; total cards, due cards and cards per box |
+| Flashcards | `#/decks/:deckId` | Add, edit and delete basic and cloze cards; start a review or a written test |
+| Study sessions | `#/study` | Resume the unfinished session, start a normal or timed review for any deck, history |
+| Session | `#/study/session` | The session itself (the navigation bar is hidden) |
+| Result | `#/study/results/:id` | Result of one session |
+| Written test | `#/decks/:deckId/quiz` | Type the answers; does not change any card's schedule |
+| All cards | `#/cards` | Search, plus filters by review status and deck; the values are kept in the URL |
+| Settings | `#/settings` | Test mode (minutes), JSON export and import, backup, delete all data |
 
-### میان‌برهای جلسه مطالعه
+### Study session shortcuts
 
-| کلید | کار |
+| Key | Action |
 | --- | --- |
-| فاصله | نمایش پاسخ |
-| ۱ / ۲ | بلد نبودم / بلد بودم |
-| Ctrl+Z / Ctrl+Y | بازگردانی / انجام دوباره (فقط مرور عادی) |
+| Space | Show the answer |
+| 1 / 2 | I didn't know it / I knew it |
+| Ctrl+Z / Ctrl+Y | Undo / redo (normal review only) |
 
-میان‌برها با `KeyboardEvent.code` کار می‌کنند، پس روی صفحه‌کلید فارسی هم درست‌اند.
+The shortcuts use `KeyboardEvent.code`, so they also work with a Persian keyboard layout.
 
-### آزمودن سریع
+### Trying it quickly
 
-- **حالت آزمایشی:** در تنظیمات واحد را «دقیقه» کنید؛ فاصله جعبه‌ها ۱، ۲، ۴، ۸ و ۱۶ دقیقه می‌شود و زمان مرور کارت‌های قبلا مرورشده بلافاصله دوباره حساب می‌شود.
-- **داده خراب:** در کنسول مرورگر مثلا `localStorage.setItem('leitner:v1:data', '{bad')` را اجرا و صفحه را بارگذاری کنید؛
-  برنامه بالا می‌آید، پیام تعمیر نشان می‌دهد و نسخه خام را در `leitner:v1:backup` نگه می‌دارد.
+- **Test mode:** switch the interval unit to minutes in the settings. The box intervals become 1, 2, 4, 8 and 16 minutes, and the
+  next review of every card reviewed before is recomputed immediately.
+- **Corrupted data:** run for example `localStorage.setItem('leitner:v1:data', '{bad')` in the browser console and reload.
+  The app still starts, shows a repair message and keeps the raw copy in `leitner:v1:backup`.
 
-## ساختار کد
+## Code structure
 
 ```
 src/
-  domain/      منطق خالص TypeScript: نوع‌ها، قواعد لایتنر، جلسه، کارت جای خالی، اعتبارسنجی، جست‌وجو، آزمون (بدون React)
-  storage/     تنها جایی که localStorage و JSON را لمس می‌کند: خواندن و تعمیر، ذخیره، ورود و خروج فایل
-  state/       reducer خالص و Context (زمان و شناسه‌ها در خود action می‌آیند)
-  hooks/       ساعت نمایش، تایمر کارت، شروع جلسه
-  components/  اجزای مشترک UI
-  pages/       صفحه‌ها (هر کدام یک chunk جدا با React.lazy)
-  styles/      tokens.css (رنگ، فاصله، قلم)، base.css، controls.css
+  domain/      pure TypeScript: types, Leitner rules, session, cloze, validation, search, written test (no React)
+  storage/     the only code that touches localStorage and JSON: load and repair, save, file import and export
+  state/       pure reducer and Context (time and ids arrive in the action)
+  hooks/       display clock, card timer, starting a session
+  components/  shared UI components
+  pages/       the pages (each one a separate chunk with React.lazy)
+  styles/      tokens.css (colours, spacing, type), base.css, controls.css
 ```
 
-داده‌ها در سه کلید ذخیره می‌شوند: `leitner:v1:data` (مجموعه‌ها، متن‌های جای خالی، کارت‌ها و جلسه نیمه‌تمام، یک‌جا تا هیچ‌وقت نیمه‌کاره ذخیره نشوند)،
-`leitner:v1:settings` و `leitner:v1:history`. هر داده‌ای هنگام خواندن با همان parserی بررسی می‌شود که فایل ورودی را بررسی می‌کند.
+Data is stored under three keys: `leitner:v1:data` (decks, cloze notes, cards and the unfinished session, written together so they
+are never half saved), `leitner:v1:settings` and `leitner:v1:history`. Everything read back goes through the same parser that
+checks an imported file.
 
-## تست
+## Tests
 
-`pnpm test` همه تست‌های `src/**/*.test.ts` را اجرا می‌کند؛ از جمله تست جدول‌محور منطق لایتنر (`src/domain/leitner.test.ts`)،
-تعمیر هر نوع داده خراب، تست رفت‌وبرگشت خروجی/ورودی، جلسه (پاسخ تکراری، Undo/Redo، زمان‌دار) و reducer.
+`pnpm test` runs every `src/**/*.test.ts` file, including the table-driven test of the Leitner rules (`src/domain/leitner.test.ts`),
+the repair of each kind of corrupted data, the export/import round trip, the session (duplicate answers, Undo/Redo, timed mode)
+and the reducer.

@@ -1,61 +1,67 @@
-# گزارش کار با ایجنت
+# Agent work log
 
-این فایل سابقه واقعی کار با ایجنت کدنویسی در این پروژه است: چه خواسته شد، ایجنت کجا اشتباه کرد و چطور اصلاح شد.
-اشتباه‌های تکرارشونده به بخش «Recurring agent mistakes» در [`AGENTS.md`](../AGENTS.md) هم اضافه شده‌اند.
+This file is the actual record of working with a coding agent on this project: what was asked, where the agent was wrong and how it was fixed.
+Recurring mistakes were also added to the "Recurring agent mistakes" section of [`AGENTS.md`](../AGENTS.md).
 
-## روش کار
+## How we worked
 
-1. **اول سند، بعد کد.** `PRD.md` و `AGENTS.md` پیش از هر خط کد کامیت شدند. نوع‌های داده (`src/domain/types.ts`) پیش‌نویس شدند
-   و ایجنت فقط نقدشان کرد.
-2. **نقد طراحی با چند ایجنت مستقل.** چهار منتقد جدا (مدل داده، جلسه و تایمر، ذخیره‌سازی، رابط کاربری) پیش‌نویس را خواندند
-   و هر کدام فهرست ایراد داد؛ تصمیم درباره هر ایراد با ما بود.
-3. **کامیت فقط با درخت سبز.** هر کامیت با یک اسکریپت انجام شد که دقیقا فایل‌های stage‌شده را در یک پوشه جدا export می‌کند،
-   `pnpm check` (typecheck، lint، test، build) را آنجا اجرا می‌کند و فقط در صورت موفقیت کامیت می‌کند.
-4. **بازبینی خصمانه.** بعد از کامیت هسته (domain + storage)، سه بازبین با سه نگاه متفاوت (درستی منطق، شکستن parser با داده خراب،
-   رعایت قواعد) دنبال باگ گشتند و برای هر ادعا تست probe نوشتند؛ یک ایجنت دیگر سعی کرد هر یافته را رد کند.
-   فقط یافته‌های بازتولیدشده اصلاح شدند و هر کدام تست رگرسیون گرفت.
-5. **صفحه‌های مستقل به‌صورت موازی.** چهار ایجنت روی فایل‌های جدا (جست‌وجو، تنظیمات و ورود/خروج، آزمون نوشتاری، UI کارت جای خالی)
-   کار کردند و بعد از هر کدام یک بازبین باگ‌های همان فایل‌ها را پیدا و اصلاح کرد. صفحه جلسه مطالعه (تایمر و محافظ‌های کلیک دوبل) را جدا و با دقت بیشتر نوشتیم.
+1. **Documents first, then code.** `PRD.md` and `AGENTS.md` were committed before any line of code. The data types
+   (`src/domain/types.ts`) were drafted and the agent only reviewed them.
+2. **Design review by several independent agents.** Four separate critics (data model, session and timer, storage, user interface)
+   read the draft and each returned a list of problems; the decision on each problem was ours.
+3. **Commit only a green tree.** Every commit was made with a script that exports exactly the staged files to a separate folder,
+   runs `pnpm check` (typecheck, lint, test, build) there and commits only if it succeeds.
+4. **Adversarial review.** After the core (domain + storage) was committed, three reviewers with three different angles (correctness of
+   the logic, breaking the parser with corrupted data, following the rules) looked for bugs and wrote a probe test for each claim;
+   another agent tried to refute every finding. Only reproduced findings were fixed, and each one got a regression test.
+5. **Independent pages in parallel.** Four agents worked on separate files (search, settings and import/export, written test, cloze UI),
+   and after each of them a reviewer found and fixed bugs in those files. We wrote the study session page (timer and double-click
+   guards) separately and with more care.
 
-## اشتباه‌های ایجنت و اصلاح آن‌ها
+## Agent mistakes and their fixes
 
-### ۱. پنهان شدن کد خروج تست زیر pipe
-ایجنت `pnpm check | tail -3` اجرا کرد؛ کد خروج مال `tail` بود (صفر)، پس کامیت scaffold انجام شد در حالی که typecheck شکست خورده بود
-(به خاطر فایل‌های untracked). **اصلاح:** اسکریپت کامیت که خروجی را در فایل می‌ریزد و خود کد خروج `pnpm check` را بررسی می‌کند،
-و آن را روی همان درخت stage‌شده اجرا می‌کند نه روی working tree.
+### 1. A test's exit code hidden behind a pipe
+The agent ran `pnpm check | tail -3`; the exit code was that of `tail` (zero), so the scaffold was committed although typecheck had
+failed (because of untracked files). **Fix:** a commit script that writes the output to a file, checks the exit code of `pnpm check`
+itself, and runs it on the staged tree instead of the working tree.
 
-### ۲. `as const` (سه بار) با وجود قاعده صریح
-linter فقط `as SomeType` را می‌گیرد، نه `as const`. ایجنت سه بار در فایل‌های تست نوشت `'normal' as const` و `{ outcome: 'correct' as const }`.
-**اصلاح:** جایگزینی با اعلان نوع (`const answer: SessionAnswer = …`، `const lastBox: BoxNumber = 5`) و افزودن
-`grep -rn "as const" src` به چک‌لیست AGENTS.md.
+### 2. `as const` (three times) despite an explicit rule
+The linter only catches `as SomeType`, not `as const`. Three times the agent wrote `'normal' as const` and
+`{ outcome: 'correct' as const }` in test files. **Fix:** replaced with typed declarations (`const answer: SessionAnswer = …`,
+`const lastBox: BoxNumber = 5`) and added `grep -rn "as const" src` to the checklist in AGENTS.md.
 
-### ۳. مدل داده‌ای که حالت‌های ناممکن را اجازه می‌داد
-پیش‌نویس نوع‌ها کارت جای خالی را بدون `question`/`answer` نگه می‌داشت و جلسه را با چند آرایه موازی (کارت‌ها، پاسخ‌ها، اندیس فعلی)
-مدل می‌کرد. منتقد مدل داده نشان داد که آرایه‌ها می‌توانند از هم جدا شوند. **اصلاح:** هر کارت سوال و پاسخ دارد و از متن جای خالی
-بازسازی می‌شود؛ جلسه فهرست `{cardId, answer | null}` است و «کارت فعلی» و آمار همیشه از آن مشتق می‌شوند.
+### 3. A data model that allowed impossible states
+The draft types stored a cloze card without `question`/`answer` and modelled the session with several parallel arrays (cards, answers,
+current index). The data model critic showed that the arrays could drift apart. **Fix:** every card has a question and an answer,
+regenerated from the cloze text; the session is a list of `{cardId, answer | null}`, and the current card and the statistics are
+always derived from it.
 
-### ۴. حذف یک جای خالی که کارت‌های دیگر همان متن را خراب می‌کرد (یافته بازبینی خصمانه)
-`unwrapBlank` بقیه جای خالی‌ها را از روی پاسخِ trim‌شده دوباره می‌نوشت؛ برای متنی مثل `[[arr[0] ]]` حاصل `[[arr[0]]]` بود
-که طور دیگری parse می‌شود، پس کارت هم‌متن جعبه‌اش را از دست می‌داد. **اصلاح:** هر جای خالی متن خام خودش را نگه می‌دارد
-و اگر پاسخ آزادشده به براکت کناری بچسبد، با فاصله جدا می‌شود؛ تست رگرسیون اضافه شد.
+### 4. Deleting one blank broke other cards of the same text (found by the adversarial review)
+`unwrapBlank` rewrote the remaining blanks from their trimmed answers; for a text like `[[arr[0] ]]` the result was `[[arr[0]]]`,
+which parses differently, so another card of the same text lost its box. **Fix:** every blank keeps its own raw text, and if the
+unwrapped answer would touch a neighbouring bracket, a space separates them; a regression test was added.
 
-### ۵. تعمیری که هر بار دوباره لازم می‌شد (یافته بازبینی خصمانه)
-`uniqueName` به نام ۶۰ نویسه‌ای پسوند « (۲)» اضافه می‌کرد؛ بارگذاری بعدی نام را به ۶۰ نویسه کوتاه می‌کرد، دوباره تکراری می‌شد
-و دوباره تغییر نام می‌گرفت، پس هر بار پیام «داده تعمیر شد» و نسخه پشتیبان تازه. تاریخچه هم با درج‌ومرتب‌سازی پی‌درپی ساخته می‌شد
-و ترتیب جلسه‌های هم‌زمان در هر بارگذاری برعکس می‌شد (با دو تب باز، هر تب دیگری را دوباره می‌نوشت).
-**اصلاح:** طول نام ساخته‌شده محدود شد، تاریخچه یک بار با ترتیب قطعی مرتب می‌شود، و تست «داده تعمیرشده بار دوم بدون پیام بارگذاری می‌شود» اضافه شد.
+### 5. A repair that was needed again on every load (found by the adversarial review)
+`uniqueName` added a " (2)" suffix to a 60-character name; the next load cut the name to 60 characters, it became a duplicate again and
+was renamed again, so every load showed "data was repaired" and wrote a new backup. The history was also built by repeated
+insert-and-sort, which reversed the order of sessions with the same end time on every load (with two tabs open, each kept rewriting
+the other). **Fix:** the length of a generated name is limited, the history is sorted once with a deterministic order, and a test
+"repaired data loads without messages the second time" was added.
 
-### ۶. خواندن `Date.now()` حین render
-اولین نسخه `useNow` زمان را در بدنه کامپوننت می‌خواند؛ قاعده purity در lint آن را گرفت. نسخه دوم `setState` همگام در effect داشت
-که آن هم گرفته شد. **اصلاح:** یک store کوچک ساعت با `useSyncExternalStore` که action‌ها با همان زمانی که در action می‌گذارند جلو می‌برند،
-پس کارت تازه‌ساخته بلافاصله «آماده مرور» شمرده می‌شود.
+### 6. Reading `Date.now()` during render
+The first version of `useNow` read the time in the component body; the purity rule of the linter caught it. The second version called
+`setState` synchronously in an effect, which was caught too. **Fix:** a small clock store with `useSyncExternalStore`, which actions
+advance with the same time they put in the action, so a newly created card is immediately counted as due.
 
-### ۷. کلیک دوبل روی دکمه‌ای که جایش عوض می‌شود (یافته بازبین صفحه آزمون)
-در آزمون نوشتاری «ثبت پاسخ» و «سوال بعد» در یک نقطه جابه‌جا می‌شوند؛ کلیک دوم یک کلیک دوبل یا بازخورد را رد می‌کرد یا سوال بعد را
-خالی ثبت می‌کرد. ایجنتِ سازنده این را ندید با اینکه همین خطر در AGENTS.md نوشته شده بود؛ بازبین با رویداد واقعی موس بازتولیدش کرد.
-**اصلاح:** نادیده گرفتن `event.detail > 1` روی هر دو دکمه (همان محافظی که صفحه جلسه دارد).
+### 7. Double click on a button that is swapped in place (found by the reviewer of the test page)
+In the written test, "submit answer" and "next question" swap in the same spot; the second click of a double click either skipped the
+feedback or submitted the next question empty. The agent that built the page missed this although the same risk was written in
+AGENTS.md; the reviewer reproduced it with real mouse events. **Fix:** ignore `event.detail > 1` on both buttons (the same guard as
+on the session page).
 
-### ۸. ابزار و محیط
-- Vitest به‌طور پیش‌فرض فایل‌های تست probe بازبین‌ها را هم اجرا می‌کرد و چک کامیت را کند و قرمز می‌کرد؛ `include` به `src/**` محدود شد.
-- اسکریپت کامیت با `git stash` فایل‌های ایجنت‌های موازی را از زیر دستشان برمی‌داشت؛ به export درخت stage‌شده در پوشه جدا تغییر کرد.
-- `backdrop-filter` روی سربرگ، والدِ `position: fixed` نوار پایین موبایل می‌شد و نوار بالای صفحه می‌چسبید؛ در عرض موبایل حذف شد.
+### 8. Tools and environment
+- By default Vitest also ran the reviewers' probe tests, which made the commit check slow and red; `include` was limited to `src/**`.
+- The commit script used `git stash`, which pulled files out from under the agents working in parallel; it was changed to export the
+  staged tree to a separate folder.
+- `backdrop-filter` on the header became the containing block of the mobile bottom bar (`position: fixed`), so the bar stuck to the
+  top of the page; it was removed at mobile width.

@@ -1,195 +1,215 @@
-# PRD — جعبه لایتنر
+# PRD — Leitner Box
 
-## ۱. محصول در یک نگاه
+## 1. The product at a glance
 
-یک اپلیکیشن تک‌صفحه‌ای (React + TypeScript) برای مرور فلش‌کارت به روش جعبه لایتنر. هر کارت در یکی از پنج جعبه است؛
-پاسخ درست کارت را یک جعبه جلو می‌برد و پاسخ غلط آن را به جعبه ۱ برمی‌گرداند. زمان مرور بعدی از روی جعبه جدید
-حساب می‌شود. برنامه سرور ندارد و همه داده‌ها در `localStorage` مرورگر می‌ماند.
+A single-page app (React + TypeScript) for reviewing flashcards with the Leitner box method. Every card sits in one of five boxes;
+a correct answer moves the card one box forward and a wrong answer sends it back to box 1. The next review time is computed from
+the new box. There is no server and all data stays in the browser's `localStorage`.
 
-| صفحه | مسیر | کار |
+| Page | Route | Purpose |
 | --- | --- | --- |
-| مجموعه‌ها | `#/decks` | فهرست، ساخت، تغییر نام، حذف |
-| فلش‌کارت‌ها | `#/decks/:deckId` | کارت‌های یک مجموعه، کارت جای خالی، شروع مرور و آزمون |
-| جلسات مطالعه | `#/study` | جلسه نیمه‌تمام، شروع جلسه برای هر مجموعه، تاریخچه |
-| جلسه | `#/study/session` | خود جلسه؛ نوار ناوبری پنهان تا تمرکز روی کارت باشد |
-| نتیجه | `#/study/results/:id` | نتیجه یک جلسه از تاریخچه |
-| آزمون نوشتاری | `#/decks/:deckId/quiz` | تمرین مستقل (امتیازی) |
-| همه کارت‌ها | `#/cards` | جست‌وجو و فیلتر |
-| تنظیمات | `#/settings` | حالت آزمایشی، ورود/خروج JSON، پشتیبان، پاک‌کردن داده |
+| Decks | `#/decks` | List, create, rename, delete |
+| Flashcards | `#/decks/:deckId` | Cards of one deck, cloze cards, start a review or a written test |
+| Study sessions | `#/study` | Unfinished session, start a session for any deck, history |
+| Session | `#/study/session` | The session itself; navigation is hidden to keep the focus on the card |
+| Result | `#/study/results/:id` | Result of one session from the history |
+| Written test | `#/decks/:deckId/quiz` | Independent practice (bonus) |
+| All cards | `#/cards` | Search and filter |
+| Settings | `#/settings` | Test mode, JSON import/export, backup, delete data |
 
-نوار ناوبری (مجموعه‌ها، جلسات مطالعه، همه کارت‌ها، تنظیمات) روی دسکتاپ بالای صفحه و روی موبایل پایین صفحه است.
+The navigation bar (decks, study sessions, all cards, settings) is at the top on desktop and at the bottom on mobile.
 
-## ۲. واژه‌ها
+## 2. Terms
 
-| واژه | معنی |
+| Term | Meaning |
 | --- | --- |
-| مجموعه (Deck) | شناسه یکتا + نام یکتا؛ چند کارت دارد |
-| کارت (Flashcard) | شناسه، سوال، پاسخ، شناسه مجموعه، جعبه ۱ تا ۵، زمان مرور بعدی (+ زمان آخرین مرور) |
-| متن جای خالی (Cloze note) | متنی با `[[...]]` که برای هر جای خالی‌اش یک کارت دارد |
-| سررسیدشده | کارتی که `nextReviewAt <= now` |
-| جلسه نیمه‌تمام | جلسه‌ای که شروع شده و نتیجه‌اش ثبت نشده؛ همیشه حداکثر یکی |
-| حالت آزمایشی | فاصله‌های مرور به جای روز بر حسب دقیقه حساب می‌شوند |
+| Deck | Unique id + unique name; has many cards |
+| Flashcard | Id, question, answer, deck id, box 1 to 5, next review time (+ last review time) |
+| Cloze note | A text with `[[...]]` that has one card for each of its blanks |
+| Due | A card with `nextReviewAt <= now` |
+| Unfinished session | A session that was started and whose result is not recorded yet; at most one at any time |
+| Test mode | Review intervals are counted in minutes instead of days |
 
-## ۳. قابلیت‌ها و معیار «تمام»
+## 3. Features and "done" criteria
 
-### ۳.۱ مجموعه‌ها
-- ساخت، مشاهده، تغییر نام و حذف. فهرست برای هر مجموعه «کل کارت‌ها»، «آماده مرور» و تعداد کارت هر جعبه را نشان می‌دهد.
-- **تمام است وقتی:**
-  - نام خالی یا فقط فاصله رد می‌شود و خطا زیر همان فیلد دیده می‌شود؛
-  - نام تکراری رد می‌شود؛ مقایسه با یک تابع مشترک انجام می‌شود (فاصله اضافه، بزرگی/کوچکی حروف انگلیسی، «ي/ك» عربی و نیم‌فاصله
-    اثری ندارند) و مجموعه در حال ویرایش با خودش مقایسه نمی‌شود؛
-  - حذف بعد از تایید کاربر، کارت‌ها، متن‌های جای خالی و جلسه نیمه‌تمام آن مجموعه را هم پاک می‌کند؛
-  - کارتی که همین الان ساخته شده بلافاصله در «آماده مرور» شمرده می‌شود (زمان در لحظه اقدام کاربر خوانده می‌شود، نه از یک تیک قدیمی).
+### 3.1 Decks
+- Create, view, rename and delete. For each deck the list shows the total cards, the due cards and the number of cards in each box.
+- **Done when:**
+  - an empty or whitespace-only name is rejected and the error appears under that field;
+  - a duplicate name is rejected; names are compared with one shared function (extra spaces, English letter case, Arabic forms of
+    yeh/kaf and the zero-width non-joiner make no difference) and a deck being edited is not compared with itself;
+  - deleting, after the user confirms, also removes the deck's cards, cloze notes and unfinished session;
+  - a card created just now is immediately counted as due (the time is read when the user acts, not from an old tick).
 
-### ۳.۲ فلش‌کارت‌ها
-- داخل هر مجموعه: افزودن، مشاهده، ویرایش و حذف کارت.
-- **تمام است وقتی:** سوال یا پاسخ خالی (پس از حذف فاصله‌های ابتدا و انتها) پذیرفته نمی‌شود؛ کارت تازه در جعبه ۱ و همان لحظه سررسید است؛
-  ویرایش متن کارت جعبه و زمان مرورش را تغییر نمی‌دهد؛ حذف با تایید انجام می‌شود؛ آدرس مجموعه‌ای که وجود ندارد صفحه «پیدا نشد» نشان می‌دهد.
+### 3.2 Flashcards
+- Inside each deck: add, view, edit and delete cards.
+- **Done when:** an empty question or answer (after trimming) is not accepted; a new card is in box 1 and due at once;
+  editing a card's text does not change its box or review time; deleting asks for confirmation; the URL of a deck that does not
+  exist shows a "not found" page.
 
-### ۳.۳ ذخیره‌سازی
-- سه کلید: `leitner:v1:data` (مجموعه‌ها، متن‌های جای خالی، کارت‌ها و جلسه نیمه‌تمام — چون به هم ارجاع می‌دهند با یک `setItem` اتمیک ذخیره می‌شوند)،
-  `leitner:v1:settings` و `leitner:v1:history`. هر تغییر خودکار ذخیره می‌شود و با بستن و بازکردن صفحه چیزی گم نمی‌شود.
-- داده ذخیره‌شده ورودی نامطمئن است و فقط از یک مسیر اعتبارسنجی (مشترک با ورود JSON) می‌گذرد:
+### 3.3 Storage
+- Three keys: `leitner:v1:data` (decks, cloze notes, cards and the unfinished session — they refer to each other, so they are saved
+  with one atomic `setItem`), `leitner:v1:settings` and `leitner:v1:history`. Every change is saved automatically and nothing is
+  lost when the page is closed and reopened.
+- Stored data is untrusted input and goes through a single validation path (shared with JSON import):
 
-| حالت | رفتار هنگام بارگذاری |
+| Case | Behaviour on load |
 | --- | --- |
-| کلید وجود ندارد (اولین اجرا) | داده پیش‌فرض، بدون پیام خطا |
-| JSON ناقص یا نوع سطح بالای اشتباه | آن کلید خالی/پیش‌فرض می‌شود، پشتیبان + پیام |
-| کارت بدون جعبه یا جعبه نامعتبر (`"3"`، ۰، ۶، ۲٫۵) | جعبه ۱ و سررسید همین حالا |
-| زمان مرور نامعتبر (NaN، Infinity، خارج از بازه Date) | جعبه حفظ، سررسید همین حالا؛ زمان بیش از ۱۶ روز آینده به ۱۶ روز محدود می‌شود |
-| بدون `kind` ولی با سوال و پاسخ | کارت عادی فرض می‌شود |
-| سوال/پاسخ خالی، نوع ناشناخته، مجموعه ناموجود | کارت کنار گذاشته می‌شود |
-| شناسه یا نام تکراری | اولی می‌ماند / نام بعدی پسوند «(۲)» می‌گیرد |
-| متن جای خالی نامعتبر یا کارتی که جای خالی‌اش در متن نیست | متن یا کارت کنار گذاشته می‌شود |
-| جلسه با مجموعه ناموجود یا بدون کارت | جلسه کنار گذاشته می‌شود |
-| تنظیمات یا مورد تاریخچه نامعتبر | همان فیلد پیش‌فرض / همان مورد حذف |
+| Key does not exist (first run) | Default data, no error message |
+| Incomplete JSON or wrong top-level type | That key becomes empty/default, backup + message |
+| Card without a box or with an invalid box (`"3"`, 0, 6, 2.5) | Box 1 and due now |
+| Invalid review time (NaN, Infinity, outside the Date range) | Box kept, due now; a time more than 16 days ahead is limited to 16 days |
+| No `kind` but has a question and an answer | Treated as a basic card |
+| Empty question/answer, unknown kind, deck does not exist | Card is dropped |
+| Duplicate id or name | The first one stays / the later name gets a "(2)" suffix |
+| Invalid cloze text, or a card whose blank is not in the text | The note or the card is dropped |
+| Session whose deck does not exist or that has no cards | Session is dropped |
+| Invalid setting or history entry | That field becomes the default / that entry is removed |
 
-- **تمام است وقتی:** هر ردیف جدول بالا یک تست واحد دارد؛ اگر چیزی تعمیر یا حذف شد، نسخه خام همه کلیدها یک‌جا در `leitner:v1:backup` ذخیره
-  و یک پیام قابل‌بستن نشان داده می‌شود؛ اگر `localStorage` در دسترس نباشد یا پر باشد، برنامه در حافظه کار می‌کند و پیام «ذخیره نشد» تا ذخیره موفق بعدی می‌ماند؛
-  تغییر داده در تب دیگر (رویداد `storage`) همین تب را به‌روز می‌کند؛ یک ErrorBoundary در بالاترین سطح جلوی صفحه سفید را می‌گیرد.
+- **Done when:** every row of the table above has a unit test; if anything was repaired or removed, the raw copy of all keys is saved
+  together in `leitner:v1:backup` and a dismissible message is shown; if `localStorage` is unavailable or full, the app works in
+  memory and the "not saved" message stays until the next successful save; a change made in another tab (the `storage` event)
+  updates this tab; an ErrorBoundary at the top level prevents a blank page.
 
-### ۳.۴ منطق لایتنر
-فاصله جعبه‌ها: ۱، ۲، ۴، ۸، ۱۶ (روز؛ در حالت آزمایشی دقیقه). زمان مرور بعدی = لحظه پاسخ + فاصله **جعبه جدید**.
+### 3.4 Leitner rules
+Box intervals: 1, 2, 4, 8, 16 (days; minutes in test mode). Next review time = moment of the answer + interval of the **new box**.
 
-| جعبه فعلی | پاسخ درست ← جعبه جدید / فاصله | پاسخ غلط ← جعبه جدید / فاصله |
+| Current box | Correct answer → new box / interval | Wrong answer → new box / interval |
 | :---: | :---: | :---: |
-| ۱ | ۲ / ۲ | ۱ / ۱ |
-| ۲ | ۳ / ۴ | ۱ / ۱ |
-| ۳ | ۴ / ۸ | ۱ / ۱ |
-| ۴ | ۵ / ۱۶ | ۱ / ۱ |
-| ۵ | ۵ / ۱۶ | ۱ / ۱ |
+| 1 | 2 / 2 | 1 / 1 |
+| 2 | 3 / 4 | 1 / 1 |
+| 3 | 4 / 8 | 1 / 1 |
+| 4 | 5 / 16 | 1 / 1 |
+| 5 | 5 / 16 | 1 / 1 |
 
-- **تمام است وقتی:** این منطق در یک ماژول بدون React پیاده شده و یک تست جدول‌محور دقیقا همین جدول را برای روز و دقیقه بررسی می‌کند.
-  برای پاس‌شدن، جدول یا تست عوض نمی‌شود. «وقت تمام شد» در حالت زمان‌دار طبق ردیف «پاسخ غلط» رفتار می‌کند.
+- **Done when:** the rules live in a module without React and a table-driven test checks exactly this table for days and minutes.
+  The table or the test is never changed to make the code pass. Running out of time in timed mode follows the "wrong answer" column.
 
-### ۳.۵ تنظیمات
-- انتخاب واحد فاصله: روز (عادی) یا دقیقه (حالت آزمایشی)؛ جدول فاصله‌ها با واحد فعلی کنار آن نمایش داده می‌شود.
-- **تمام است وقتی:** انتخاب ذخیره می‌شود و بعد از بارگذاری می‌ماند؛ مقدار نامعتبر به «روز» برمی‌گردد؛ در حالت آزمایشی یک نشان «حالت آزمایشی» در سربرگ دیده می‌شود؛
-  با تغییر واحد، زمان مرور کارت‌هایی که قبلا مرور شده‌اند دوباره از «زمان آخرین مرور + فاصله جعبه با واحد جدید» حساب می‌شود
-  (کارت‌های هرگز مرورنشده سررسید می‌مانند)، پس حالت آزمایشی بلافاصله قابل‌آزمایش است.
+### 3.5 Settings
+- Choice of interval unit: days (normal) or minutes (test mode); the table of intervals in the current unit is shown next to it.
+- **Done when:** the choice is saved and survives a reload; an invalid value falls back to days; in test mode a "test mode" badge is
+  visible in the header; when the unit changes, the next review of every card reviewed before is recomputed as "last review time +
+  interval of its box in the new unit" (cards never reviewed stay due), so test mode can be tried immediately.
 
-### ۳.۶ جلسه مطالعه
-- در صفحه مجموعه و صفحه جلسات، برای هر مجموعه دو دکمه: «مرور» و «مرور زمان‌دار». جلسه فقط کارت‌های سررسیدِ همان مجموعه را دارد،
-  به ترتیب قدیمی‌ترین زمان مرور (مساوی‌ها به ترتیب زمان ساخت و سپس شناسه). فهرست کارت‌ها در لحظه شروع ثابت می‌شود.
-- حالت‌ها و گذارها (تنها حالت‌های ممکن):
+### 3.6 Study session
+- The deck page and the study page have two buttons for each deck: normal review and timed review. A session contains only the due
+  cards of that deck, oldest review time first (ties by creation time, then id). The list of cards is fixed when the session starts.
+- States and transitions (the only possible ones):
 
-| حالت | دکمه‌های فعال | گذار |
+| State | Active buttons | Transition |
 | --- | --- | --- |
-| سوال | «نمایش پاسخ» (فاصله)، «پایان جلسه» | نمایش پاسخ ← حالت پاسخ |
-| پاسخ | «بلد نبودم» (۱)، «بلد بودم» (۲)، «پایان جلسه» | ثبت پاسخ ← سوالِ کارت بعد، یا «تمام‌شده» |
-| تمام‌شده | «مشاهده نتیجه»، «بازگردانی آخرین پاسخ» (فقط عادی) | مشاهده نتیجه ← ثبت در تاریخچه و صفحه نتیجه |
+| Question | "Show answer" (Space), "End session" | Show answer → Answer state |
+| Answer | "I didn't know it" (1), "I knew it" (2), "End session" | Record answer → Question of the next card, or Finished |
+| Finished | "View result", "Undo last answer" (normal only) | View result → saved to history, result page |
 
-- **تمام است وقتی:**
-  - مجموعه بدون کارت ← «این مجموعه کارتی ندارد»؛ بدون کارت سررسید ← جلسه شروع نمی‌شود و زمان نزدیک‌ترین مرور بعدی نمایش داده می‌شود؛
-  - این بررسی‌ها پیش از هر سوالی انجام می‌شوند؛ اگر جلسه نیمه‌تمامِ مجموعه دیگری هست، با تایید کاربر پایان می‌یابد (و در تاریخچه ثبت می‌شود) و جلسه تازه شروع می‌شود؛
-    برای همان مجموعه دکمه «ادامه جلسه» نمایش داده می‌شود؛
-  - در طول جلسه: «کارت n از کل»، تعداد درست و غلط؛ کل = پاسخ‌داده‌شده + کارت‌های باقی‌مانده‌ای که هنوز وجود دارند؛
-  - پس از هر پاسخ وضعیت کارت و جلسه با هم ذخیره می‌شوند؛ پایان زودهنگام ممکن است و کارت‌های پاسخ‌داده‌نشده دست نمی‌خورند؛
-  - بارگذاری دوباره، جلسه را با همان آمار از همان کارت پاسخ‌داده‌نشده (سمت سوال) ادامه می‌دهد؛
-  - هر پاسخ شناسه جلسه و کارت را با خود دارد و اگر کارت دیگر «کارت فعلی» نباشد نادیده گرفته می‌شود؛ دوبار کلیک روی دکمه پاسخ فقط یک کارت را
-    تغییر می‌دهد و کارت بعدی سمت سوال می‌ماند (کلیک دوم روی «نمایش پاسخ» کارت بعد اثر ندارد)؛
-  - صفحه نتیجه: درست، غلط، درصد موفقیت (درست ÷ پاسخ‌داده‌شده؛ با صفر پاسخ «—»)، مدت (از شروع تا ثبت نتیجه)، تعداد کارت‌هایی که جعبه‌شان عوض شد،
-    و در حالت زمان‌دار تعداد وقت‌تمام‌شده‌ها. شناسه نتیجه همان شناسه جلسه است، پس ثبت دوباره تکرار ایجاد نمی‌کند؛ تاریخچه حداکثر ۱۰۰ مورد.
+- **Done when:**
+  - a deck without cards → "this deck has no cards"; no due cards → the session does not start and the time of the nearest next review is shown;
+  - these checks run before any question is asked; if another deck has an unfinished session, it is ended after the user confirms
+    (and recorded in the history) and the new session starts; for the same deck a "resume session" button is shown;
+  - during the session: "card n of total" and the number of correct and wrong answers; total = answered + remaining cards that still exist;
+  - after every answer the card and the session are saved together; ending early is possible and unanswered cards are left untouched;
+  - a reload continues the session with the same statistics from the same unanswered card (question side);
+  - every answer carries its session and card id and is ignored if that card is no longer the current one; a double click on an answer
+    button changes only one card and the next card stays on its question side (the second click has no effect on its "Show answer" button);
+  - result page: correct, wrong, success rate (correct ÷ answered; "—" with zero answers), duration (from the start until the result is
+    recorded), number of cards whose box changed and, in timed mode, the number of timeouts. The result id is the session id, so
+    recording it twice creates no duplicate; the history keeps at most 100 entries.
 
-### ۳.۷ حالت زمان‌دار
-- ۱۵ ثانیه برای هر کارت، از نمایش سوال تا ثبت پاسخ (نمایش پاسخ زمان را متوقف نمی‌کند). ۵ ثانیه آخر هشدار با رنگ و متن (نه فقط حرکت).
-- **تمام است وقتی:**
-  - زمان با deadline و ساعت واقعی حساب می‌شود، نه شمارش تیک؛ پایان زمان یک `setTimeout` است و با `visibilitychange`/`pageshow` دوباره بررسی می‌شود؛
-  - کلیکی که در لحظه یا بعد از deadline برسد «وقت تمام شد» ثبت می‌شود و زمان ثبتِ وقت‌تمام‌شده خود deadline است؛
-  - اگر زمان کارتِ دیده‌شده در تب پنهان تمام شود، همان یک کارت غلط ثبت می‌شود ولی زمان کارت بعدی تا دیده‌شدن صفحه شروع نمی‌شود؛
-  - دو کلیک سریع، یا هم‌زمانی کلیک و پایان زمان، فقط یک پاسخ ثبت می‌کند؛
-  - بعد از بارگذاری دوباره، زمان کارت فعلی از ۱۵ شروع می‌شود؛ هیچ تایمر یا listenerی بعد از ترک صفحه یا عوض‌شدن کارت زنده نمی‌ماند.
+### 3.7 Timed mode
+- 15 seconds for each card, from showing the question until the answer is recorded (showing the answer does not stop the clock).
+  The last 5 seconds show a warning with colour and text (not only motion).
+- **Done when:**
+  - time is measured with a deadline and the real clock, not by counting ticks; the end of the time is a `setTimeout`, checked again
+    on `visibilitychange`/`pageshow`;
+  - a click that arrives at or after the deadline is recorded as a timeout, and the recorded time of a timeout is the deadline itself;
+  - if the time of a card that was seen runs out in a hidden tab, only that card is recorded as wrong, and the next card's time does
+    not start until the page is visible;
+  - two fast clicks, or a click together with the end of the time, record only one answer;
+  - after a reload the current card starts again from 15 seconds; no timer or listener stays alive after leaving the page or moving to another card.
 
-### ۳.۸ همه کارت‌ها: جست‌وجو و فیلتر
-- جست‌وجوی زنده در سوال یا پاسخ (برای کارت جای خالی: متن کامل و پاسخ)، فیلتر وضعیت (همه / سررسیدشده / سررسیدنشده) و فیلتر مجموعه؛ همه با هم.
-- **تمام است وقتی:** جست‌وجوی انگلیسی به بزرگی/کوچکی حساس نیست و همان تابع نرمال‌سازی مشترک استفاده می‌شود؛ نتیجه همیشه با `useMemo` از فهرست اصلی مشتق
-  می‌شود و هرگز جای آن را در state نمی‌گیرد؛ پاک‌کردن فیلتر همه کارت‌ها را برمی‌گرداند؛ مقدار جست‌وجو و فیلترها در آدرس می‌ماند (بدون پرکردن تاریخچه مرورگر)
-  و مقدار نامعتبر در آدرس به پیش‌فرض برمی‌گردد؛ «نتیجه‌ای پیدا نشد» با دکمه پاک‌کردن فیلترها.
+### 3.8 All cards: search and filter
+- Live search in the question or answer (for cloze cards: the full text and the answer), a status filter (all / due / not due) and a
+  deck filter; all of them work together.
+- **Done when:** English search is case-insensitive and uses the same shared normalization function; the result is always derived from
+  the full list with `useMemo` and never replaces it in state; clearing the filter brings back all cards; the search and filter values
+  stay in the URL (without filling the browser history) and an invalid value in the URL falls back to the default; "no results" has a
+  button to clear the filters.
 
-### ۳.۹ ورود و خروج JSON
-- خروجی: فایل `leitner-box-YYYY-MM-DD.json` با `format`، `version`، مجموعه‌ها، متن‌های جای خالی و کارت‌ها (با جعبه و زمان مرور).
-- ورود در دو مرحله: (۱) اعتبارسنجی کامل فایل مستقل از داده فعلی؛ (۲) انتخاب کاربر:
-  - «جایگزینی همه» — با تایید؛ جلسه نیمه‌تمام کنار گذاشته می‌شود؛ تاریخچه می‌ماند.
-  - «افزودن به داده فعلی» — همه شناسه‌ها تازه ساخته و ارجاع‌ها بازنویسی می‌شوند؛ نام تکراری پسوند «(۲)» می‌گیرد؛ جلسه نیمه‌تمام می‌ماند.
-- **تمام است وقتی:** فایل بزرگ‌تر از ۲ مگابایت، JSON نامعتبر، قالب/نسخه ناشناخته، کارت بدون مجموعه، جعبه خارج از ۱..۵، زمان نامعتبر، شناسه یا نام تکراری
-  داخل فایل، یا متن جای خالی ناسازگار باعث رد کل فایل با پیام روشن می‌شود و داده فعلی هیچ تغییری نمی‌کند؛ اگر حافظه برای ذخیره کافی نباشد هم ورود رد می‌شود؛
-  خروجی همین برنامه در هر دو حالت دوباره بدون خطا وارد می‌شود (تست رفت‌وبرگشت)؛ هنگام خواندن فایل حالت «در حال خواندن» دیده می‌شود.
+### 3.9 JSON import and export
+- Export: a `leitner-box-YYYY-MM-DD.json` file with `format`, `version`, decks, cloze notes and cards (with box and review time).
+- Import has two steps: (1) full validation of the file, independent of the current data; (2) the user chooses:
+  - "Replace everything" — with confirmation; the unfinished session is dropped; the history stays.
+  - "Add to current data" — all ids are created anew and the references rewritten; a duplicate name gets a "(2)" suffix; the unfinished session stays.
+- **Done when:** a file larger than 2 MB, invalid JSON, an unknown format/version, a card without a deck, a box outside 1..5, an
+  invalid time, a duplicate id or name inside the file, or an inconsistent cloze text rejects the whole file with a clear message and
+  changes nothing in the current data; the import is also rejected if there is not enough storage for it; a file exported by this app
+  can be imported again without errors in both modes (round-trip test); a "reading" state is shown while the file is being read.
 
-### ۳.۱۰ رابط کاربری
-- فارسی و راست‌به‌چپ؛ متن کارت‌ها با `dir="auto"`؛ قلم Vazirmatn به‌صورت محلی (بدون CDN).
-- **تمام است وقتی:**
-  - در عرض ۳۲۰ پیکسل اسکرول افقی نیست و همه صفحه‌ها از نوار ناوبری در دسترس‌اند؛
-  - حالت خالی (بی‌مجموعه، مجموعه بی‌کارت، بی‌کارت سررسید، بی‌نتیجه جست‌وجو، بی‌تاریخچه)، خطا (داده خراب، ذخیره ناموفق، فایل نامعتبر، پیدا نشد)
-    و بارگذاری (صفحه‌ها با `React.lazy`، خواندن فایل) هر کدام نمایش مشخص دارند؛
-  - رنگ‌ها، فاصله‌ها و اندازه قلم فقط از متغیرهای `src/styles/tokens.css` می‌آیند؛ حالت تاریک بر اساس تنظیم سیستم؛
-  - تنها افکت چرخش کارت هنگام نمایش پاسخ است؛ دکمه‌های پاسخ همان لحظه فعال‌اند، نه بعد از پایان انیمیشن؛ با `prefers-reduced-motion` حرکتی نیست؛
-  - میان‌برها با `KeyboardEvent.code` (روی چیدمان فارسی هم کار می‌کنند): فاصله، ۱، ۲، Ctrl+Z، Ctrl+Y؛ تکرار کلید و فیلدهای متنی نادیده گرفته می‌شوند.
+### 3.10 User interface
+- The UI is Persian and right-to-left (its labels are quoted in this document in English translation); card texts use `dir="auto"`;
+  the Vazirmatn font is bundled locally (no CDN).
+- **Done when:**
+  - there is no horizontal scrolling at a width of 320 pixels and the navigation bar reaches every section;
+  - the empty states (no decks, deck without cards, no due cards, no search results, no history), errors (corrupted data, failed save,
+    invalid file, not found) and loading states (pages with `React.lazy`, reading a file) each have their own display;
+  - colours, spacing and font sizes come only from the variables in `src/styles/tokens.css`; dark mode follows the system setting;
+  - the only effect is the card flip when the answer is shown; the answer buttons are active at once, not after the animation ends;
+    with `prefers-reduced-motion` nothing moves;
+  - shortcuts use `KeyboardEvent.code` (so they also work with a Persian layout): Space, 1, 2, Ctrl+Z, Ctrl+Y; key repeat and text
+    fields are ignored.
 
-### ۳.۱۱ کارت جای خالی (Cloze)
-- کاربر متنی مثل «پایتخت ایران [[تهران]] است» وارد می‌کند؛ برای هر `[[...]]` یک کارت جدا ساخته می‌شود. سوالِ هر کارت همان جای خالی را `[…]` نشان می‌دهد
-  (جای خالی‌های دیگر به‌صورت متن عادی) و پاسخ آن، متن داخل جای خالی است که پس از نمایش پاسخ در جمله آشکار می‌شود.
-- متن یک بار در «متن جای خالی» ذخیره می‌شود و سوال/پاسخ کارت‌ها همیشه از آن ساخته می‌شوند.
-- هویت هر جای خالی = متن داخلش پس از نرمال‌سازی. دو جای خالی با متن یکسان در یک متن مجاز نیست (وگرنه سوال یکی پاسخ دیگری را لو می‌دهد).
-- **تمام است وقتی:**
-  - متن خالی، بدون جای خالی، `[[` بسته‌نشده، `]]` بی‌جفت، جای خالی تودرتو، خالی یا تکراری با پیام مشخص رد می‌شود؛
-  - ویرایش متن: کارت جای خالیِ تازه در جعبه ۱ و سررسید ساخته می‌شود، کارت جای خالیِ حذف‌شده پاک می‌شود، و بقیه کارت‌ها همان شناسه، جعبه و زمان مرور را نگه می‌دارند.
-    نمونه‌ها: جابه‌جایی جای خالی‌ها یا تغییر متن اطرافشان ← هیچ کارتی عوض نمی‌شود؛ تغییر بزرگی/کوچکی حروف ← کارت می‌ماند؛
-    اصلاح غلط تایپی داخل جای خالی ← حذف + افزودن (فرم پیش از ذخیره تعداد کارت‌های تازه و حذفی را نشان می‌دهد)؛
-  - حذف یک کارت جای خالی، آن جای خالی را به متن عادی تبدیل می‌کند؛ اگر آخرین جای خالی بود کل متن حذف می‌شود؛ نوع کارت (عادی/جای خالی) بعد از ساخت عوض نمی‌شود.
+### 3.11 Cloze cards
+- The user enters a text such as "The capital of Iran is [[Tehran]]"; a separate card is created for each `[[...]]`. The question of each
+  card shows its own blank as `[…]` (the other blanks as normal text) and its answer is the text inside the blank, revealed in the
+  sentence when the answer is shown.
+- The text is stored once, in the cloze note, and the questions/answers of the cards are always generated from it.
+- Identity of a blank = the text inside it after normalization. Two blanks with the same text are not allowed in one note (otherwise
+  the question of one would give away the answer of the other).
+- **Done when:**
+  - an empty text, a text without a blank, an unclosed `[[`, an unmatched `]]`, and a nested, empty or duplicate blank are each
+    rejected with a specific message;
+  - editing the text: a new blank gets a card in box 1 that is due, the card of a removed blank is deleted, and the other cards keep
+    the same id, box and review time. Examples: moving blanks or changing the text around them → no card changes; changing letter
+    case → the card stays; fixing a typo inside a blank → delete + add (before saving, the form shows how many cards will be new and removed);
+  - deleting one cloze card turns its blank into normal text; if it was the last blank, the whole note is deleted; the kind of a card
+    (basic/cloze) does not change after it is created.
 
-### ۳.۱۲ امتیازی: Undo / Redo
-- فقط در جلسه عادی. Undo آخرین پاسخ را برمی‌گرداند: جعبه، زمان مرور و زمان آخرین مرور کارت و آمار جلسه به قبل برمی‌گردند و همان کارت سمت سوال نمایش داده می‌شود.
-  Redo همان پاسخ را با همان نتیجه دوباره اعمال می‌کند.
-- **تمام است وقتی:** ثبت پاسخ تازه بعد از Undo، Redo را پاک می‌کند؛ در حالت زمان‌دار دکمه‌ها غیرفعال‌اند و reducer هم درخواست را رد می‌کند؛
-  تاریخچه Undo/Redo فقط در حافظه است و با بارگذاری دوباره، پایان جلسه، ورود فایل، حذف کارت/مجموعه یا تغییر واحد پاک می‌شود؛
-  پاسخ آخرین کارت هم در حالت «تمام‌شده» قابل Undo است.
+### 3.12 Bonus: Undo / Redo
+- Only in a normal session. Undo takes back the last answer: the card's box, next review time and last review time and the session
+  statistics return to what they were, and the same card is shown on its question side. Redo applies the same answer again with the same result.
+- **Done when:** recording a new answer after Undo clears Redo; in timed mode the buttons are disabled and the reducer also refuses the
+  request; the Undo/Redo history lives only in memory and is cleared by a reload, the end of the session, an import, deleting a
+  card/deck or changing the unit; the answer to the last card can also be undone in the Finished state.
 
-### ۳.۱۳ امتیازی: آزمون نوشتاری
-- برای یک مجموعه: همه کارت‌ها به ترتیب تصادفی؛ فقط سوال نمایش داده می‌شود و کاربر پاسخ را تایپ می‌کند (Enter = ثبت)؛ بعد نتیجه و پاسخ درست.
-- مقایسه بعد از حذف فاصله‌های ابتدا و انتها، دقیقا همان متن (طبق صورت تمرین). پاسخ خالی «غلط» حساب می‌شود.
-- **تمام است وقتی:** در پایان تعداد درست و غلط و برای هر اشتباه «سوال، پاسخ کاربر، پاسخ درست» نمایش داده می‌شود؛ منطق آزمون فقط سوال/پاسخ کارت را می‌گیرد
-  (نه جعبه و زمان) پس از نظر نوع هم نمی‌تواند زمان‌بندی را تغییر دهد؛ مجموعه بی‌کارت حالت خالی دارد.
+### 3.13 Bonus: written test
+- For one deck: all cards in random order; only the question is shown and the user types the answer (Enter = submit); then the result
+  and the correct answer.
+- After trimming leading and trailing spaces, the text must match exactly (as the assignment says). An empty answer counts as wrong.
+- **Done when:** at the end the number of correct and wrong answers is shown and, for each mistake, the question, the user's answer and
+  the correct answer; the test logic receives only the question/answer of a card (not its box and times), so by its types alone it
+  cannot change the schedule; a deck without cards has an empty state.
 
-## ۴. خارج از دامنه
-- حساب کاربری، همگام‌سازی ابری، هر نوع سرور یا API.
-- الگوریتم‌های دیگر فاصله‌گذاری (SM-2، FSRS) یا تنظیم فاصله‌ها توسط کاربر.
-- تصویر، صوت یا متن قالب‌دار در کارت‌ها؛ انتقال کارت به مجموعه دیگر.
-- تکرار دوباره کارت غلط داخل همان جلسه (طبق جدول به جعبه ۱ می‌رود و در جلسه بعد می‌آید).
-- ذخیره آزمون نوشتاری نیمه‌کاره؛ محاسبه «زمان فعال» جلسه (مدت = از شروع تا ثبت نتیجه).
-- PWA و Service Worker.
+## 4. Out of scope
+- User accounts, cloud sync, any kind of server or API.
+- Other spacing algorithms (SM-2, FSRS) or intervals set by the user.
+- Images, audio or formatted text in cards; moving a card to another deck.
+- Repeating a wrong card within the same session (by the table it goes to box 1 and comes up in a later session).
+- Saving an unfinished written test; measuring the "active time" of a session (duration = from the start until the result is recorded).
+- PWA and Service Worker.
 
-## ۵. محدودیت‌های فنی
-- React + TypeScript (strict)، Vite، pnpm، React Router با HashRouter (بارگذاری دوباره روی هر میزبان ایستا کار کند).
-- بدون `any`، بدون `as`، بدون `!` و `@ts-ignore`؛ داده ناشناخته فقط با تابع‌های parse که شیء تازه می‌سازند خوانده می‌شود.
-- منطق دامنه (لایتنر، جلسه، Cloze، اعتبارسنجی، جست‌وجو، آزمون) تابع خالص و بدون React است و تست واحد دارد. یک مسیر parse برای localStorage و فایل ورودی.
-- وابستگی تازه فقط با دلیل مکتوب در گزارش.
+## 5. Technical constraints
+- React + TypeScript (strict), Vite, pnpm, React Router with hash routing (a reload must work on any static host).
+- No `any`, no `as`, no `!` and no `@ts-ignore`; unknown data is read only by parse functions that build new objects.
+- The domain logic (Leitner, session, cloze, validation, search, written test) is made of pure functions without React and has unit
+  tests. One parse path for localStorage and imported files.
+- A new dependency needs a written reason in the report.
 
-## ۶. آزمون پذیرش نهایی
-1. ساخت مجموعه و چند کارت، ویرایش یکی، حذف یکی، بارگذاری دوباره.
-2. حالت آزمایشی + یک جلسه کامل؛ بررسی جعبه و زمان مرور کارت‌ها.
-3. حالت زمان‌دار: تمام‌شدن زمان یک کارت و دو کلیک سریع روی کارت دیگر.
-4. بارگذاری دوباره وسط جلسه و ادامه آن.
-5. داده خراب از Console در `localStorage` و بارگذاری دوباره.
-6. ورود یک فایل JSON معتبر و یک فایل نامعتبر.
-7. جست‌وجو و فیلتر هم‌زمان؛ باز کردن در عرض موبایل.
-8. `pnpm typecheck` و `pnpm build` بدون خطا و بدون `any`.
+## 6. Final acceptance test
+1. Create a deck and a few cards, edit one, delete one, reload.
+2. Test mode + one complete session; check the box and review time of the cards.
+3. Timed mode: let the time of one card run out and double-click quickly on another card.
+4. Reload in the middle of a session and continue it.
+5. Put corrupted data into `localStorage` from the console and reload.
+6. Import one valid and one invalid JSON file.
+7. Search and filter together; open the app at mobile width.
+8. `pnpm typecheck` and `pnpm build` without errors and without `any`.
